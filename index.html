@@ -21,7 +21,7 @@ button{cursor:pointer}.pri{background:var(--ac);color:#fff;border:0;margin-top:1
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .top button,.lnk{width:auto;border:0;background:none;color:var(--ac);padding:0}
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .tabs button{padding:8px 2px;font-size:.8rem}.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .kpi div{border:1px solid var(--line);border-radius:10px;padding:10px}.kpi small{color:var(--muted);display:block}.kpi b{font-size:1.05rem}
@@ -50,7 +50,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem}td,th{padding:6px 4px;
 <div id="appV" class="hidden">
   <div class="top"><h1>Finance Tracker</h1><button id="bOut">Log out</button></div>
   <div class="card" style="display:flex;gap:8px;align-items:center"><button class="nav" id="mPrev">‹</button><input type="month" id="month"><button class="nav" id="mNext">›</button></div>
-  <div class="tabs"><button data-t="dash" class="on">Dashboard</button><button data-t="add">Add</button><button data-t="rep">Reports</button><button data-t="bor">Borrowing</button><button data-t="set">Setup</button></div>
+  <div class="tabs"><button data-t="dash" class="on">Dashboard</button><button data-t="add">Add</button><button data-t="rep">Reports</button><button data-t="set">Setup</button></div>
 
   <div id="t-dash">
     <div class="qa"><button id="qE" style="background:var(--out)">+ Expense</button><button id="qI" style="background:var(--in)">+ Income</button></div>
@@ -83,31 +83,6 @@ table{width:100%;border-collapse:collapse;font-size:.8rem}td,th{padding:6px 4px;
     <option value="2">3. Monthly Budget vs. Actual</option><option value="3">4. Cash Flow Report</option><option value="4">5. Savings Report</option>
     <option value="5">6. Banking &amp; Loan Report</option><option value="6">7. Annual Financial Summary</option></select>
     <div id="repOut" style="margin-top:12px"></div></div></div>
-
-  <div id="t-bor" class="hidden">
-    <div class="card"><h2>Borrowing overview</h2><div class="kpi" id="borKpi"></div></div>
-    <div class="card"><h2 id="borFormTitle">Add borrowing</h2>
-      <form id="borForm" autocomplete="off">
-        <label>Lender name</label><input id="borLender" maxlength="150" required placeholder="Friend or family member">
-        <div class="row"><div><label>Amount borrowed</label><input id="borAmount" type="number" min="0.01" step="0.01" required></div>
-        <div><label>Currency</label><select id="borCurrency"><option>USD</option><option>KHR</option></select></div></div>
-        <div class="row"><div><label>Borrow date</label><input id="borDate" type="date" required></div>
-        <div><label>Due date (optional)</label><input id="borDue" type="date"></div></div>
-        <label>Annual interest rate % (optional)</label><input id="borRate" type="number" min="0" step="0.01" placeholder="0">
-        <label>Notes (optional)</label><textarea id="borNote" rows="2" maxlength="1000"></textarea>
-        <button class="pri" id="borSave" type="submit">Save borrowing</button>
-        <button id="borCancel" type="button" class="hidden" style="margin-top:8px">Cancel edit</button>
-      </form>
-    </div>
-    <div class="card"><h2>Your borrowings</h2>
-      <div class="chips" id="borFilters" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        <button type="button" data-bf="all" class="on">All</button><button type="button" data-bf="outstanding">Outstanding</button><button type="button" data-bf="paid">Paid</button><button type="button" data-bf="overdue">Overdue</button>
-      </div>
-      <input id="borSearch" placeholder="Search lender or note" style="margin-bottom:8px">
-      <div id="borList"></div>
-    </div>
-    <div class="card hidden" id="borDetail"></div>
-  </div>
 
   <div id="t-set" class="hidden">
     <div class="card"><h2>Budget for the selected month</h2><div id="budF"></div><button class="pri" id="bBud">Save budget</button></div>
@@ -147,7 +122,6 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const mt=()=>$('month').value;
 const inM=m=>txns.filter(t=>t.txn_date.startsWith(m));
 const S=(l,ty)=>l.filter(t=>t.type===ty).reduce((a,t)=>a+Number(t.amount_usd),0);
-let borrowings=[],borrowingRepayments=[],borFilter='all',editingBorrowingId=null,selectedBorrowingId=null;
 const cname=id=>(cats.find(c=>c.id===id)||{}).name_en||'';
 const expCats=()=>cats.filter(c=>c.type==='expense'),incCats=()=>cats.filter(c=>c.type==='income');
 function flash(t,ok){const d=document.createElement('div');d.className='msg'+(ok?' ok':'');d.textContent=t;$('msg').innerHTML='';$('msg').appendChild(d);setTimeout(()=>d.remove(),5000)}
@@ -164,13 +138,13 @@ async function setUser(u){user=u;$('loginV').classList.toggle('hidden',!!u);$('a
 
 async function loadAll(){
  const q=t=>sb.from(t).select('*');
- const r=await Promise.all([q('categories').order('id'),q('accounts').order('id'),q('loans').order('id'),q('budgets'),q('savings_targets'),q('transactions').order('txn_date',{ascending:false}).order('id',{ascending:false}).limit(5000),q('borrowings').order('borrowed_on',{ascending:false}),q('borrowing_repayments').order('paid_on',{ascending:false})]);
+ const r=await Promise.all([q('categories').order('id'),q('accounts').order('id'),q('loans').order('id'),q('budgets'),q('savings_targets'),q('transactions').order('txn_date',{ascending:false}).order('id',{ascending:false}).limit(5000)]);
  const e=r.find(x=>x.error);if(e)return flash(e.error.message,false);
- [cats,accts,loans,budgets,targets,txns,borrowings,borrowingRepayments]=r.map(x=>x.data);renderAll()}
-function renderAll(){renderForm();renderDash();renderRep();renderSet();renderBorrowings()}
+ [cats,accts,loans,budgets,targets,txns]=r.map(x=>x.data);renderAll()}
+function renderAll(){renderForm();renderDash();renderRep();renderSet()}
 $('month').onchange=renderAll;
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
- ['dash','add','rep','bor','set'].forEach(k=>$('t-'+k).classList.toggle('hidden',k!==b.dataset.t))});
+ ['dash','add','rep','set'].forEach(k=>$('t-'+k).classList.toggle('hidden',k!==b.dataset.t))});
 
 let fl='all';
 function renderDash(){
@@ -240,67 +214,6 @@ function renderRep(){const m=mt(),L=inM(m),inc=S(L,'income'),exp=S(L,'expense'),
   rows.push(['<b>'+y+'</b>','<b>'+usd(ti)+'</b>','<b>'+usd(te)+'</b>','<b>'+usd(ti-te)+'</b>',ti?pct((ti-te)/ti*100):'0%']);h='<h2>Annual summary '+y+'</h2>'+tbl(['Month','Income','Expense','Savings','Rate'],rows)}
  $('repOut').innerHTML=h}
 $('rep').onchange=renderRep;
-
-
-function borMoney(n,c){return c==='KHR'?Number(n).toLocaleString('en-US',{maximumFractionDigits:0})+' ៛':'
- $('budF').innerHTML=expCats().map(c=>'<label>'+esc(c.name_en)+'</label><input type="number" step="0.01" min="0" data-b="'+c.id+'" value="'+((budgets.find(x=>x.category_id===c.id&&x.month===m)||{}).amount||'')+'">').join('');
- $('tgt').value=(targets.find(x=>x.month===m)||{}).amount||'';
- $('acL').innerHTML=accts.map(a=>'<div class="m">'+esc(a.name)+' · opening '+usd(Number(a.opening_balance))+' <button class="del" data-da="'+a.id+'">Delete</button></div>').join('');
- $('lnL').innerHTML=loans.map(l=>'<div class="m">'+esc(l.name)+' · '+usd(Number(l.principal))+' @ '+Number(l.interest_rate)+'% <button class="del" data-dl="'+l.id+'">Delete</button></div>').join('')}
-const done=async(p)=>{const{error}=await p;if(error)return flash(error.message,false);flash('Saved.',true);loadAll()};
-$('bBud').onclick=()=>done(sb.from('budgets').upsert([...document.querySelectorAll('[data-b]')].filter(x=>x.value!=='').map(x=>({user_id:user.id,category_id:Number(x.dataset.b),month:mt(),amount:Number(x.value)})),{onConflict:'user_id,category_id,month'}));
-$('bTgt').onclick=()=>done(sb.from('savings_targets').upsert({user_id:user.id,month:mt(),amount:Number($('tgt').value||0)},{onConflict:'user_id,month'}));
-$('bAc').onclick=()=>$('acN').value.trim()&&done(sb.from('accounts').insert({name:$('acN').value.trim(),opening_balance:Number($('acB').value||0)}));
-$('bLn').onclick=()=>$('lnN').value.trim()&&done(sb.from('loans').insert({name:$('lnN').value.trim(),principal:Number($('lnP').value||0),interest_rate:Number($('lnR').value||0)}));
-$('acL').onclick=e=>e.target.dataset.da&&confirm('Delete account?')&&done(sb.from('accounts').delete().eq('id',e.target.dataset.da));
-$('lnL').onclick=e=>e.target.dataset.dl&&confirm('Delete loan?')&&done(sb.from('loans').delete().eq('id',e.target.dataset.dl));
-sb.auth.getSession().then(({data})=>setUser(data.session?data.session.user:null));
-</script>
-</body>
-</html>
-+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
-function borPaid(id){return borrowingRepayments.filter(x=>Number(x.borrowing_id)===Number(id)).reduce((s,x)=>s+Number(x.amount),0)}
-function borOutstanding(b){return Math.max(Number(b.amount)-borPaid(b.id),0)}
-function borStatus(b){const o=borOutstanding(b);if(o<=0.000001)return 'paid';if(b.due_date&&b.due_date<today())return 'overdue';return 'outstanding'}
-function renderBorrowings(){
- const totals=['USD','KHR'].map(cur=>{const bs=borrowings.filter(b=>b.currency===cur),principal=bs.reduce((s,b)=>s+Number(b.amount),0),repaid=bs.reduce((s,b)=>s+borPaid(b.id),0);return {cur,principal,repaid,outstanding:Math.max(principal-repaid,0)}});
- const k=[['Borrowed (USD)',borMoney(totals[0].principal,'USD')],['Borrowed (KHR)',borMoney(totals[1].principal,'KHR')],['Outstanding',totals.map(x=>borMoney(x.outstanding,x.cur)).join(' / ')],['Repaid',totals.map(x=>borMoney(x.repaid,x.cur)).join(' / ')],['Repayment progress',totals.map(x=>x.cur+' '+(x.principal?pct(x.repaid/x.principal*100):'0%')).join(' · ')]];
- $('borKpi').innerHTML=k.map(x=>'<div><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('');
- const q=($('borSearch').value||'').trim().toLowerCase();
- const list=borrowings.filter(b=>(borFilter==='all'||borStatus(b)===borFilter)&&(!q||(b.lender_name+' '+(b.notes||'')).toLowerCase().includes(q)));
- $('borList').innerHTML=list.length?list.map(b=>{
-  const p=borPaid(b.id),o=borOutstanding(b),st=borStatus(b),progress=Number(b.amount)?Math.min(100,p/Number(b.amount)*100):0;
-  return '<div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><b>'+esc(b.lender_name)+'</b><div class="m">Borrowed '+esc(b.borrowed_on)+(b.due_date?' · Due '+esc(b.due_date):'')+'</div></div><span class="m">'+st.toUpperCase()+'</span></div><div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px"><span>Borrowed: <b>'+borMoney(b.amount,b.currency)+'</b></span><span>Left: <b>'+borMoney(o,b.currency)+'</b></span></div><div class="bar" style="margin:8px 0"><i style="width:'+progress+'%"></i></div><div class="m">Repaid '+borMoney(p,b.currency)+' of '+borMoney(b.amount,b.currency)+(Number(b.interest_rate)>0?' · Interest '+Number(b.interest_rate)+'% p.a.':'')+'</div><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px"><button class="lnk" data-bdetail="'+b.id+'">View details</button><button class="lnk" data-bedit="'+b.id+'">Edit</button><button class="del" data-bdelete="'+b.id+'">Delete</button></div></div>'
- }).join(''):'<p class="m">No borrowing records found.</p>';
- if(selectedBorrowingId&&!borrowings.some(b=>Number(b.id)===Number(selectedBorrowingId))){selectedBorrowingId=null;$('borDetail').classList.add('hidden')}
-}
-function resetBorrowingForm(){editingBorrowingId=null;$('borForm').reset();$('borDate').value=today();$('borFormTitle').textContent='Add borrowing';$('borSave').textContent='Save borrowing';$('borCancel').classList.add('hidden')}
-function editBorrowing(id){const b=borrowings.find(x=>Number(x.id)===Number(id));if(!b)return;editingBorrowingId=b.id;$('borLender').value=b.lender_name;$('borAmount').value=b.amount;$('borCurrency').value=b.currency;$('borDate').value=b.borrowed_on;$('borDue').value=b.due_date||'';$('borRate').value=b.interest_rate||'';$('borNote').value=b.notes||'';$('borFormTitle').textContent='Edit borrowing';$('borSave').textContent='Update borrowing';$('borCancel').classList.remove('hidden');$('borForm').scrollIntoView({behavior:'smooth',block:'start'})}
-async function openBorrowingDetail(id){
- selectedBorrowingId=Number(id);const b=borrowings.find(x=>Number(x.id)===selectedBorrowingId);if(!b)return;
- const pays=borrowingRepayments.filter(x=>Number(x.borrowing_id)===selectedBorrowingId),p=borPaid(id),o=borOutstanding(b);
- $('borDetail').classList.remove('hidden');
- $('borDetail').innerHTML='<div class="top"><h2>Borrowing details</h2><button class="lnk" id="borCloseDetail">Close</button></div><p><b>'+esc(b.lender_name)+'</b></p>'+tbl(['Original amount','Total repaid','Outstanding'],[[borMoney(b.amount,b.currency),borMoney(p,b.currency),borMoney(o,b.currency)]])+'<p class="m">Borrowed: '+esc(b.borrowed_on)+(b.due_date?' · Due: '+esc(b.due_date):' · No due date')+(Number(b.interest_rate)>0?' · Interest: '+Number(b.interest_rate)+'% p.a.':'')+'</p>'+(b.notes?'<p>'+esc(b.notes)+'</p>':'')+'<h2 style="margin-top:14px">Repayment history</h2>'+(pays.length?tbl(['Date','Amount','Method','Note','Actions'],pays.map(x=>[esc(x.paid_on),borMoney(x.amount,b.currency),esc(x.payment_method||'—'),esc(x.notes||'—'),'<button class="lnk" data-pedit="'+x.id+'">Edit</button> <button class="del" data-pdelete="'+x.id+'">Delete</button>'])):'<p class="m">No repayments recorded yet.</p>')+'<h2 style="margin-top:14px">Record a repayment</h2>'+(o>0?'<form id="borPayForm"><div class="row"><div><label>Amount ('+esc(b.currency)+')</label><input id="borPayAmount" type="number" min="0.01" max="'+o+'" step="0.01" required></div><div><label>Payment date</label><input id="borPayDate" type="date" value="'+today()+'" required></div></div><label>Payment method (optional)</label><select id="borPayMethod"><option value="">Select method</option><option>Cash</option><option>Bank transfer</option><option>Mobile payment</option><option>Other</option></select><label>Note (optional)</label><input id="borPayNote" maxlength="500"><button class="pri" type="submit">Save repayment</button></form>':'<p class="msg ok">This borrowing has been fully repaid.</p>');
- $('borDetail').scrollIntoView({behavior:'smooth',block:'start'});
- $('borCloseDetail').onclick=()=>{$('borDetail').classList.add('hidden');selectedBorrowingId=null};
- $('borDetail').onclick=async e=>{
-  const edit=e.target.dataset.pedit,del=e.target.dataset.pdelete;if(!edit&&!del)return;
-  const payment=borrowingRepayments.find(x=>Number(x.id)===Number(edit||del));if(!payment)return;
-  if(del){if(!confirm('Delete this repayment record?'))return;const{error}=await sb.from('borrowing_repayments').delete().eq('id',payment.id);if(error)return flash(error.message,false);flash('Repayment deleted.',true);await loadAll();return openBorrowingDetail(id)}
-  const amount=Number(prompt('Repayment amount ('+b.currency+')',payment.amount));if(!(amount>0)||amount>Number(b.amount)-(borPaid(b.id)-Number(payment.amount)))return flash('Enter a valid amount within the outstanding balance.',false);
-  const paid_on=prompt('Payment date (YYYY-MM-DD)',payment.paid_on);if(!paid_on)return;
-  const payment_method=prompt('Payment method',payment.payment_method||'')??payment.payment_method;
-  const notes=prompt('Note',payment.notes||'')??payment.notes;
-  const{error}=await sb.from('borrowing_repayments').update({amount,paid_on,payment_method:payment_method||null,notes:notes||null}).eq('id',payment.id);
-  if(error)return flash(error.message,false);flash('Repayment updated.',true);await loadAll();return openBorrowingDetail(id)
- };
- const form=$('borPayForm');if(form)form.onsubmit=async e=>{e.preventDefault();const amount=Number($('borPayAmount').value);if(!(amount>0)||amount>borOutstanding(b)+0.000001)return flash('Repayment must be greater than zero and cannot exceed the outstanding balance.',false);const{error}=await sb.from('borrowing_repayments').insert({user_id:user.id,borrowing_id:b.id,amount,paid_on:$('borPayDate').value,payment_method:$('borPayMethod').value||null,notes:$('borPayNote').value.trim()||null});if(error)return flash(error.message,false);flash('Repayment saved.',true);await loadAll();await openBorrowingDetail(id)};
-}
-$('borForm').onsubmit=async e=>{e.preventDefault();const row={user_id:user.id,lender_name:$('borLender').value.trim(),amount:Number($('borAmount').value),currency:$('borCurrency').value,borrowed_on:$('borDate').value,due_date:$('borDue').value||null,interest_rate:Number($('borRate').value||0),notes:$('borNote').value.trim()||null};if(!row.lender_name||!(row.amount>0)||!row.borrowed_on)return flash('Enter lender, a valid amount, and borrowing date.',false);const result=editingBorrowingId?await sb.from('borrowings').update(row).eq('id',editingBorrowingId):await sb.from('borrowings').insert(row);if(result.error)return flash(result.error.message,false);flash(editingBorrowingId?'Borrowing updated.':'Borrowing saved.',true);resetBorrowingForm();await loadAll()};
-$('borCancel').onclick=resetBorrowingForm;
-$('borList').onclick=async e=>{const d=e.target.dataset;if(d.bdetail)await openBorrowingDetail(d.bdetail);else if(d.bedit)editBorrowing(d.bedit);else if(d.bdelete&&confirm('Delete this borrowing and its repayment history?')){const{error}=await sb.from('borrowings').delete().eq('id',d.bdelete);if(error)return flash(error.message,false);if(Number(selectedBorrowingId)===Number(d.bdelete))selectedBorrowingId=null;flash('Borrowing deleted.',true);await loadAll()}};
-$('borFilters').onclick=e=>{const b=e.target.closest('button[data-bf]');if(!b)return;borFilter=b.dataset.bf;$('borFilters').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderBorrowings()};
-$('borSearch').oninput=renderBorrowings;
 
 function renderSet(){const m=mt();
  $('budF').innerHTML=expCats().map(c=>'<label>'+esc(c.name_en)+'</label><input type="number" step="0.01" min="0" data-b="'+c.id+'" value="'+((budgets.find(x=>x.category_id===c.id&&x.month===m)||{}).amount||'')+'">').join('');
