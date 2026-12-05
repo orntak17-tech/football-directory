@@ -57,7 +57,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem}td,th{padding:6px 4px;
     <div class="card"><h2>Transactions this month</h2><div id="recent"></div></div>
   </div>
 
-  <div id="t-add" class="hidden"><div class="card"><h2>Add item</h2>
+  <div id="t-add" class="hidden"><div class="card"><h2 id="addH">Add item</h2>
     <form id="form" autocomplete="off">
       <div class="seg"><label><input type="radio" name="type" value="expense" checked><span class="o">Expense</span></label>
       <label><input type="radio" name="type" value="income"><span class="i">Income</span></label></div>
@@ -70,7 +70,8 @@ table{width:100%;border-collapse:collapse;font-size:.8rem}td,th{padding:6px 4px;
       <div class="row"><div><label>Bank account (optional)</label><select id="acct"></select></div>
       <div id="loanW"><label>Loan payment (optional)</label><select id="loan"></select></div></div>
       <label>Note (optional)</label><textarea id="note" rows="2"></textarea>
-      <button class="pri" type="submit">Save</button>
+      <button class="pri" type="submit" id="bSave">Save</button>
+      <button type="button" id="bCancel" class="hidden" style="margin-top:8px">Cancel edit</button>
     </form></div></div>
 
   <div id="t-rep" class="hidden"><div class="card">
@@ -145,8 +146,8 @@ function renderDash(){
  const m=inM(mt()),inc=S(m,'income'),exp=S(m,'expense'),net=inc-exp,o=Math.max(owed(),0);
  const k=[['Total Income',usd(inc),'in'],['Total Expenses',usd(exp),'out'],['Net Savings',usd(net),''],['Bank Balance',usd(bankBal()),''],['Outstanding Loans',usd(o),''],['Savings Rate',inc?pct(net/inc*100):'0%','']];
  $('kpi').innerHTML=k.map(x=>'<div><small>'+x[0]+'</small><b class="'+x[2]+'">'+x[1]+'</b></div>').join('');
- $('recent').innerHTML=m.length?m.map(t=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><div>'+esc(t.title)+'<div class="m">'+esc(t.txn_date)+' · '+esc(cname(t.category_id))+(t.note?' · '+esc(t.note):'')+'</div></div><div style="text-align:right;white-space:nowrap"><span class="'+(t.type==='income'?'in':'out')+'">'+(t.type==='income'?'+':'−')+(t.currency==='KHR'?Number(t.amount).toLocaleString('en-US')+' ៛':usd(Number(t.amount)))+'</span><br><button class="del" data-del="'+t.id+'">Delete</button></div></div>').join(''):'<p class="m">No items this month.</p>'}
-$('recent').onclick=async e=>{const id=e.target.dataset.del;if(!id||!confirm('Delete this item?'))return;const{error}=await sb.from('transactions').delete().eq('id',id);if(error)return flash(error.message,false);loadAll()};
+ $('recent').innerHTML=m.length?m.map(t=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><div>'+esc(t.title)+'<div class="m">'+esc(t.txn_date)+' · '+esc(cname(t.category_id))+(t.note?' · '+esc(t.note):'')+'</div></div><div style="text-align:right;white-space:nowrap"><span class="'+(t.type==='income'?'in':'out')+'">'+(t.type==='income'?'+':'−')+(t.currency==='KHR'?Number(t.amount).toLocaleString('en-US')+' ៛':usd(Number(t.amount)))+'</span><br><button class="del" style="color:var(--ac)" data-edit="'+t.id+'">Edit</button> <button class="del" data-del="'+t.id+'">Delete</button></div></div>').join(''):'<p class="m">No items this month.</p>'}
+$('recent').onclick=async e=>{if(e.target.dataset.edit)return startEdit(Number(e.target.dataset.edit));const id=e.target.dataset.del;if(!id||!confirm('Delete this item?'))return;const{error}=await sb.from('transactions').delete().eq('id',id);if(error)return flash(error.message,false);loadAll()};
 
 const curType=()=>document.querySelector('input[name="type"]:checked').value;
 function opts(sel,list,first){sel.innerHTML=(first?'<option value="">'+first+'</option>':'')+list.map(x=>'<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>').join('')}
@@ -158,12 +159,25 @@ function renderForm(){const ty=curType();
 function syncCat(){const ty=curType(),v=$('itemSel').value;$('titleOther').classList.toggle('hidden',v!=='__o');if(v==='__o')return;
  const n=(ty==='income'?IC:EC)[ITEMS[ty][v][1]],c=cats.find(x=>x.type===ty&&x.name_en===n);if(c)$('cat').value=c.id}
 document.querySelectorAll('input[name="type"]').forEach(r=>r.onchange=renderForm);$('itemSel').onchange=syncCat;
+let editId=null;
+function endEdit(){editId=null;$('bSave').textContent='Save';$('addH').textContent='Add item';$('bCancel').classList.add('hidden')}
+$('bCancel').onclick=()=>{endEdit();$('amount').value='';$('note').value='';renderForm()};
+function startEdit(id){const t=txns.find(x=>x.id===id);if(!t)return;editId=id;
+ document.querySelector('input[name="type"][value="'+t.type+'"]').checked=true;renderForm();
+ const k=ITEMS[t.type].findIndex(x=>x[0]===t.title);
+ if(k>=0)$('itemSel').value=k;else{$('itemSel').value='__o';$('titleOther').value=t.title;$('titleOther').classList.remove('hidden')}
+ $('cat').value=t.category_id;$('amount').value=t.amount;$('cur').value=t.currency;$('date').value=t.txn_date;
+ $('acct').value=t.account_id||'';$('loan').value=t.loan_id||'';$('note').value=t.note||'';
+ $('bSave').textContent='Update';$('addH').textContent='Edit item';$('bCancel').classList.remove('hidden');
+ document.querySelector('[data-t="add"]').click();window.scrollTo(0,0)}
 $('form').onsubmit=async e=>{e.preventDefault();const ty=curType(),v=$('itemSel').value;
  const title=v==='__o'?$('titleOther').value.trim():ITEMS[ty][v][0],amount=parseFloat($('amount').value),date=$('date').value,cur=$('cur').value;
  if(!title||!(amount>0)||!date||!$('cat').value)return flash('Fill in item, amount and category.',false);
- const{error}=await sb.from('transactions').insert({category_id:Number($('cat').value),type:ty,title,txn_date:date,amount,currency:cur,exchange_rate:cur==='KHR'?1/cfg.KHR_PER_USD:1,
-  account_id:$('acct').value?Number($('acct').value):null,loan_id:ty==='expense'&&$('loan').value?Number($('loan').value):null,note:$('note').value.trim()||null});
- if(error)return flash(error.message,false);$('amount').value='';$('titleOther').value='';$('note').value='';$('month').value=date.slice(0,7);flash('Saved.',true);loadAll()};
+ const old=editId?txns.find(t=>t.id===editId):null,rate=old&&old.currency===cur?old.exchange_rate:(cur==='KHR'?1/cfg.KHR_PER_USD:1);
+ const row={category_id:Number($('cat').value),type:ty,title,txn_date:date,amount,currency:cur,exchange_rate:rate,
+  account_id:$('acct').value?Number($('acct').value):null,loan_id:ty==='expense'&&$('loan').value?Number($('loan').value):null,note:$('note').value.trim()||null};
+ const{error}=await(editId?sb.from('transactions').update(row).eq('id',editId):sb.from('transactions').insert(row));
+ if(error)return flash(error.message,false);endEdit();$('amount').value='';$('titleOther').value='';$('note').value='';$('month').value=date.slice(0,7);flash(old?'Updated.':'Saved.',true);loadAll()};
 
 function renderRep(){const m=mt(),L=inM(m),inc=S(L,'income'),exp=S(L,'expense'),i=$('rep').value;let h='';
  const byCat=(list,ty)=>list.map(c=>{const a=S(L.filter(t=>t.category_id===c.id),ty);return[esc(c.name_en),usd(a),pct((ty==='income'?inc:exp)?a/(ty==='income'?inc:exp)*100:0)]});
