@@ -133,7 +133,7 @@ $('bIn').onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:
 $('bUp').onclick=async()=>{const{error}=await sb.auth.signUp({email:$('email').value.trim(),password:$('pw').value});$('lmsg').innerHTML='<div class="msg'+(error?'':' ok')+'">'+esc(error?error.message:'Account created. Confirm your email if asked, then sign in.')+'</div>'};
 $('bOut').onclick=()=>sb.auth.signOut();
 sb.auth.onAuthStateChange((_e,s)=>setUser(s?s.user:null));
-async function setUser(u){user=u;$('loginV').classList.toggle('hidden',!!u);$('appV').classList.toggle('hidden',!u);
+async function setUser(u){if(u&&user&&user.id===u.id){user=u;return}user=u;$('loginV').classList.toggle('hidden',!!u);$('appV').classList.toggle('hidden',!u);
  if(u){if(!$('month').value)$('month').value=today().slice(0,7);if(!$('date').value)$('date').value=today();await loadAll()}}
 
 async function loadAll(){
@@ -141,7 +141,7 @@ async function loadAll(){
  const r=await Promise.all([q('categories').order('id'),q('accounts').order('id'),q('loans').order('id'),q('budgets'),q('savings_targets'),q('transactions').order('txn_date',{ascending:false}).order('id',{ascending:false}).limit(5000),q('loan_schedule').order('no')]);
  const e=r.find(x=>x.error);if(e)return flash(e.error.message,false);
  [cats,accts,loans,budgets,targets,txns,sched]=r.map(x=>x.data);renderAll()}
-function renderAll(){renderForm();renderDash();renderRep();renderSet();renderLoans()}
+function renderAll(){renderForm();renderDash();renderRep();renderSet();if(lv!=='form')renderLoans()}
 $('month').onchange=renderAll;
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
  ['dash','add','rep','loan','set'].forEach(k=>$('t-'+k).classList.toggle('hidden',k!==b.dataset.t))});
@@ -237,7 +237,7 @@ function renderLoans(){const b=$('loanBody');
  if(lv==='det'){const l=loans.find(x=>x.id===lid);if(!l){lv=null;return renderLoans()}
   const sc=lSch(l),hist=txns.filter(t=>t.loan_id===l.id);
   const rows=sc.map(x=>[x.no,x.due_date,usd(+x.principal),usd(+x.interest),usd(+x.total),usd(+x.balance),paidR(x)?'<button class="del" style="color:var(--in)" data-a="unpay" data-id="'+x.id+'">✓ '+x.paid_date+'</button>':'<button class="del noprint" style="color:var(--ac)" data-a="pay" data-id="'+x.id+'">Mark paid</button>']);
-  b.innerHTML='<div class="noprint"><button class="lnk" data-a="back">‹ All loans</button></div><div class="card"><h2>'+esc(l.name)+' <span class="m">'+esc(l.lender_type)+'</span></h2><div class="kpi">'+kp('Borrowed',usd(+l.principal))+kp('Repaid',usd(lPaid(l)),'in')+kp('Still owed',usd(lOwe(l)),'out')+'</div><p class="m">'+(l.start_date?'Borrowed '+l.start_date+' · ':'')+'Interest '+Number(l.interest_rate)+'%/yr'+(l.note?' · '+esc(l.note):'')+'</p><div class="noprint" style="display:flex;gap:8px"><button data-a="editloan">Edit</button><button data-a="delloan" style="color:var(--out)">Delete</button><button data-a="print">Print / PDF</button></div></div>'
+  b.innerHTML='<div class="noprint"><button class="lnk" data-a="back">‹ All loans</button></div><div class="card"><h2>'+esc(l.name)+' <span class="m">'+esc(l.lender_type)+'</span></h2><div class="kpi">'+kp('Borrowed',usd(+l.principal))+kp('Repaid',usd(lPaid(l)),'in')+kp('Still owed',usd(lOwe(l)),'out')+'</div><p class="m">'+(l.start_date?'Borrowed '+l.start_date+' · ':'')+'Interest '+Number(l.interest_rate)+'%/yr'+(l.note?' · '+esc(l.note):'')+'</p><div class="noprint" style="display:flex;gap:8px"><button data-a="editloan">Edit</button><button data-a="delloan" style="color:var(--out)">Delete</button><button data-a="paidto">Mark past due as paid</button><button data-a="print">Print / PDF</button></div></div>'
   +'<div class="card noprint"><h2>Add repayment</h2><div class="row"><input id="rA" type="number" step="0.01" placeholder="Amount (USD)"><input id="rD" type="date" value="'+today()+'"></div><input id="rN" placeholder="Note (optional)" style="margin-top:8px"><button class="pri" data-a="addrep">Save repayment</button></div>'
   +(sc.length?'<div class="card"><h2>Payment schedule</h2>'+tbl(['#','Date','Principal','Interest','Total','Balance','Status'],rows)+'</div>':'')
   +'<div class="card"><h2>Repayments recorded</h2>'+(hist.length?hist.map(t=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><div>'+esc(t.title)+'<div class="m">'+esc(t.txn_date)+(t.note?' · '+esc(t.note):'')+'</div></div><div style="text-align:right;white-space:nowrap"><b class="out">'+usd(+t.amount_usd)+'</b><br><button class="del noprint" style="color:var(--ac)" data-a="tedit" data-id="'+t.id+'">Edit</button> <button class="del noprint" data-a="tdel" data-id="'+t.id+'">Delete</button></div></div>').join(''):'<p class="m">None yet.</p>')+'</div>';return}
@@ -256,6 +256,9 @@ $('loanBody').onclick=async e=>{const t=e.target.closest('[data-a]');if(!t)retur
   if(confirm('Also add this payment to your transactions as an expense?\nOK = add it.  Cancel = only mark as paid (already recorded).')){const r=await addTxn(l,Number(x.total),d,'Installment #'+x.no,'Loan repayment #'+x.no);if(r.error)return flash(r.error.message,false);tx=r.data.id}
   return fin(await sb.from('loan_schedule').update({paid_date:d,txn_id:tx}).eq('id',id))}
  if(a==='unpay'){const x=sched.find(r=>r.id===id);if(!confirm('Mark as not paid?'+(x.txn_id?' The linked expense will be deleted.':'')))return;if(x.txn_id)await sb.from('transactions').delete().eq('id',x.txn_id);return fin(await sb.from('loan_schedule').update({paid_date:null,txn_id:null}).eq('id',id))}
+ if(a==='paidto'){const d=today(),rs=lSch(l).filter(x=>!paidR(x)&&x.due_date<=d);if(!rs.length)return flash('Nothing is past due yet.',false);
+  if(!confirm('Mark '+rs.length+' past installments as paid? (No expenses are added.)'))return;
+  const rr=await Promise.all(rs.map(x=>sb.from('loan_schedule').update({paid_date:x.due_date}).eq('id',x.id)));return fin(rr.find(r=>r.error)||{})}
  if(a==='tedit')return startEdit(id);
  if(a==='tdel'){if(!confirm('Delete this repayment?'))return;return fin(await sb.from('transactions').delete().eq('id',id))}};
 sb.auth.getSession().then(({data})=>setUser(data.session?data.session.user:null));
