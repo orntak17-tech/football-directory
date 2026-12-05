@@ -50,6 +50,8 @@
 <body>
 <div class="wrap">
 
+  <div id="fatal" class="hidden card" style="border-color:var(--out)"></div>
+
   <!-- Login -->
   <div id="loginView" class="hidden login card">
     <h1 data-i="title"></h1>
@@ -101,7 +103,8 @@
         </div>
 
         <label data-i="item"></label>
-        <input type="text" id="title" maxlength="150" required>
+        <select id="itemSel"></select>
+        <input type="text" id="titleOther" maxlength="150" class="hidden" style="margin-top:8px" data-ph="item_ph">
 
         <div class="row">
           <div><label data-i="amount"></label>
@@ -115,11 +118,15 @@
           <div><label data-i="date"></label><input type="date" id="date" required></div>
         </div>
 
-        <label data-i="newcat"></label>
-        <input type="text" id="newCat" maxlength="100" data-ph="newcat_ph">
+        <div id="newCatWrap" class="hidden">
+          <input type="text" id="newCat" maxlength="100" data-ph="newcat_ph" style="margin-top:10px">
+        </div>
 
         <label data-i="website"></label>
-        <input type="text" id="website" maxlength="150">
+        <select id="websiteSel"></select>
+        <div id="newWebWrap" class="hidden">
+          <input type="text" id="newWeb" maxlength="150" data-ph="newweb_ph" style="margin-top:8px">
+        </div>
 
         <label data-i="note"></label>
         <textarea id="note" rows="2"></textarea>
@@ -135,10 +142,30 @@
   </div>
 </div>
 
+<script>
+let fatalShown = false;
+function showFatal(text){
+  if (fatalShown) return;
+  fatalShown = true;
+  const f = document.getElementById('fatal');
+  f.textContent = text;
+  f.classList.remove('hidden');
+}
+window.addEventListener('error', e => showFatal('Page error: ' + e.message));
+window.addEventListener('unhandledrejection', e => showFatal('Page error: ' + (e.reason && e.reason.message || e.reason)));
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-const cfg = window.APP_CONFIG;
+const cfg = window.APP_CONFIG || {};
+if (!window.supabase) {
+  showFatal('Could not load the Supabase library. Check your internet connection or ad blocker, then reload.');
+  throw new Error('supabase-js not loaded');
+}
+if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || /YOUR-/.test(cfg.SUPABASE_URL) || /YOUR-/.test(cfg.SUPABASE_ANON_KEY)) {
+  showFatal('config.js is not filled in yet. Paste your Supabase Project URL and anon public key into config.js, push to GitHub, and redeploy.');
+  throw new Error('config.js not set');
+}
 const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 
 const I = {
@@ -149,7 +176,10 @@ const I = {
     newcat:'+ New category (optional)', newcat_ph:'New category name', website:'Website (optional)',
     note:'Note (optional)', save:'Save', recent:'Transactions', del:'Delete', confirm:'Delete this item?',
     empty:'No items yet.', saved:'Saved.', fill:'Please fill in item and amount.',
-    checkmail:'Account created. If email confirmation is on, check your inbox, then sign in.'},
+    checkmail:'Account created. If email confirmation is on, check your inbox, then sign in.',
+    other_item:'Other (type below)', item_ph:'Type item name', new_cat_opt:'+ New category…',
+    new_web_opt:'+ New website…', none:'— None —', newweb_ph:'Website name or domain',
+    no_cats:'No categories found. Run supabase.sql in the Supabase SQL Editor, then reload this page.'},
   km: {title:'ចំណូល និង ចំណាយ', email:'អ៊ីមែល', password:'ពាក្យសម្ងាត់', signin:'ចូល', signup:'បង្កើតគណនី',
     logout:'ចាកចេញ', month:'ខែ', total_in:'ចំណូលសរុប', total_out:'ចំណាយសរុប', balance:'សមតុល្យ',
     usd_note:'សរុបជាដុល្លារអាមេរិក', add:'បន្ថែមធាតុថ្មី', income:'ចំណូល', expense:'ចំណាយ',
@@ -157,7 +187,10 @@ const I = {
     newcat:'+ ប្រភេទថ្មី (មិនបង្ខំ)', newcat_ph:'ឈ្មោះប្រភេទថ្មី', website:'គេហទំព័រ (មិនបង្ខំ)',
     note:'កំណត់ចំណាំ (មិនបង្ខំ)', save:'រក្សាទុក', recent:'ប្រតិបត្តិការ', del:'លុប', confirm:'លុបធាតុនេះ?',
     empty:'មិនទាន់មានទិន្នន័យ។', saved:'បានរក្សាទុក។', fill:'សូមបំពេញធាតុ និងចំនួនទឹកប្រាក់។',
-    checkmail:'បានបង្កើតគណនី។ បើមានការបញ្ជាក់អ៊ីមែល សូមពិនិត្យអ៊ីមែល រួចចូល។'}
+    checkmail:'បានបង្កើតគណនី។ បើមានការបញ្ជាក់អ៊ីមែល សូមពិនិត្យអ៊ីមែល រួចចូល។',
+    other_item:'ផ្សេងៗ (វាយខាងក្រោម)', item_ph:'វាយឈ្មោះធាតុ', new_cat_opt:'+ ប្រភេទថ្មី…',
+    new_web_opt:'+ គេហទំព័រថ្មី…', none:'— គ្មាន —', newweb_ph:'ឈ្មោះគេហទំព័រ ឬដូមេន',
+    no_cats:'រកមិនឃើញប្រភេទទេ។ សូមដំណើរការ supabase.sql ក្នុង Supabase SQL Editor រួចផ្ទុកទំព័រនេះឡើងវិញ។'}
 };
 let lang = localStorage.getItem('lang') || 'km';
 const t = k => I[lang][k];
@@ -175,7 +208,7 @@ function applyLang(){
   document.querySelectorAll('[data-i]').forEach(el => el.textContent = t(el.dataset.i));
   document.querySelectorAll('[data-ph]').forEach(el => el.placeholder = t(el.dataset.ph));
   document.querySelectorAll('[data-lang]').forEach(el => el.classList.toggle('on', el.dataset.lang === lang));
-  if (user) { renderCats(); renderList(); }
+  if (user) { renderCats(); renderWebsites(); renderList(); }
 }
 document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
   lang = b.dataset.lang; localStorage.setItem('lang', lang); applyLang();
@@ -212,6 +245,7 @@ async function setUser(u){
     if (!$('date').value) $('date').value = todayStr();
     await loadCats();
     await loadTxns();
+    await loadWebsites();
   } else {
     cats = []; txns = [];
   }
@@ -223,6 +257,14 @@ async function loadCats(){
   if (error) return flash($('msg'), error.message, false);
   cats = data;
   renderCats();
+  syncCategory();
+  if (!cats.length) {
+    $('msg').innerHTML = '';
+    const d = document.createElement('div');
+    d.className = 'msg bad';
+    d.textContent = t('no_cats');
+    $('msg').appendChild(d);
+  }
 }
 async function loadTxns(){
   const m = $('month').value;
@@ -240,6 +282,54 @@ $('month').addEventListener('change', loadTxns);
 function currentType(){ return document.querySelector('input[name="type"]:checked').value; }
 const catName = c => (lang === 'km' && c.name_km) ? c.name_km : c.name_en;
 
+const ITEMS = {
+  expense: [
+    {en:'Pay rent', km:'បង់ថ្លៃជួលផ្ទះ', cat:'Rent'},
+    {en:'Food', km:'ម្ហូបអាហារ', cat:'Food'},
+    {en:'Electricity bill', km:'ថ្លៃភ្លើង', cat:'Utilities'},
+    {en:'Water bill', km:'ថ្លៃទឹក', cat:'Utilities'},
+    {en:'Internet bill', km:'ថ្លៃអ៊ីនធឺណិត', cat:'Utilities'},
+    {en:'Phone top-up', km:'បញ្ចូលទឹកប្រាក់ទូរស័ព្ទ', cat:'Utilities'},
+    {en:'Transport / fuel', km:'ធ្វើដំណើរ / ប្រេង', cat:'Transport'},
+    {en:'Hosting', km:'Hosting', cat:'Hosting / Server'},
+    {en:'Domain renewal', km:'បន្តដូមេន', cat:'Domain'},
+    {en:'Advertising', km:'ការផ្សាយពាណិជ្ជកម្ម', cat:'Advertising'},
+    {en:'Software / tools', km:'កម្មវិធី / ឧបករណ៍', cat:'Software / Tools'},
+    {en:'Freelancer payment', km:'បង់អ្នកធ្វើការ', cat:'Freelancer'},
+    {en:'Family / gift', km:'គ្រួសារ / អំណោយ', cat:'Family / Gift'}
+  ],
+  income: [
+    {en:'Salary', km:'ប្រាក់ខែ', cat:'Salary'},
+    {en:'Ad revenue (AdSense)', km:'ចំណូលពីការផ្សាយ (AdSense)', cat:'Ad revenue'},
+    {en:'Affiliate commission', km:'កម្រៃជើងសារ Affiliate', cat:'Affiliate'},
+    {en:'Sponsorship', km:'ឧបត្ថម្ភ', cat:'Sponsorship'},
+    {en:'Product / service sale', km:'លក់ផលិតផល / សេវាកម្ម', cat:'Product / Service'},
+    {en:'Donation', km:'ការបរិច្ចាគ', cat:'Donation'}
+  ]
+};
+const itemLabel = it => lang === 'km' ? it.km : it.en;
+function displayTitle(title){
+  const f = [...ITEMS.expense, ...ITEMS.income].find(i => i.en === title);
+  return f ? itemLabel(f) : title;
+}
+
+function toggleOther(){ $('titleOther').classList.toggle('hidden', $('itemSel').value !== '__other'); }
+function toggleNew(){ $('newCatWrap').classList.toggle('hidden', $('category').value !== '__new'); }
+function toggleWeb(){ $('newWebWrap').classList.toggle('hidden', $('websiteSel').value !== '__new'); }
+
+function renderItems(){
+  const sel = $('itemSel'), keep = sel.value;
+  sel.innerHTML = '';
+  ITEMS[currentType()].forEach(it => {
+    const o = document.createElement('option');
+    o.value = it.en; o.textContent = itemLabel(it); sel.appendChild(o);
+  });
+  const other = document.createElement('option');
+  other.value = '__other'; other.textContent = t('other_item'); sel.appendChild(other);
+  if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+  toggleOther();
+}
+
 function renderCats(){
   const sel = $('category'), keep = sel.value;
   sel.innerHTML = '';
@@ -247,9 +337,50 @@ function renderCats(){
     const o = document.createElement('option');
     o.value = c.id; o.textContent = catName(c); sel.appendChild(o);
   });
+  const n = document.createElement('option');
+  n.value = '__new'; n.textContent = t('new_cat_opt'); sel.appendChild(n);
   if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+  toggleNew();
+  renderItems();
 }
-document.querySelectorAll('input[name="type"]').forEach(r => r.addEventListener('change', renderCats));
+
+function syncCategory(){
+  const preset = ITEMS[currentType()].find(i => i.en === $('itemSel').value);
+  if (!preset) return;
+  const c = cats.find(x => x.type === currentType() && x.name_en === preset.cat);
+  if (c) { $('category').value = String(c.id); toggleNew(); }
+}
+
+let webNames = [];
+function renderWebsites(){
+  const sel = $('websiteSel'), keep = sel.value;
+  sel.innerHTML = '';
+  const none = document.createElement('option');
+  none.value = ''; none.textContent = t('none'); sel.appendChild(none);
+  webNames.forEach(w => {
+    const o = document.createElement('option');
+    o.value = w; o.textContent = w; sel.appendChild(o);
+  });
+  const n = document.createElement('option');
+  n.value = '__new'; n.textContent = t('new_web_opt'); sel.appendChild(n);
+  if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+  toggleWeb();
+}
+async function loadWebsites(){
+  const { data } = await sb.from('transactions').select('website').not('website', 'is', null).limit(1000);
+  webNames = [...new Set((data || []).map(r => r.website).filter(Boolean))].sort();
+  renderWebsites();
+}
+
+document.querySelectorAll('input[name="type"]').forEach(r => r.addEventListener('change', () => {
+  renderCats();
+  $('itemSel').selectedIndex = 0;
+  toggleOther();
+  syncCategory();
+}));
+$('itemSel').addEventListener('change', () => { toggleOther(); syncCategory(); });
+$('category').addEventListener('change', toggleNew);
+$('websiteSel').addEventListener('change', toggleWeb);
 
 function renderSummary(){
   let inc = 0, out = 0;
@@ -270,7 +401,7 @@ function renderList(){
     const row = document.createElement('div'); row.className = 'txn';
 
     const left = document.createElement('div');
-    const title = document.createElement('div'); title.textContent = x.title;
+    const title = document.createElement('div'); title.textContent = displayTitle(x.title);
     const meta = document.createElement('div'); meta.className = 'meta';
     const cname = x.categories ? catName(x.categories) : '';
     meta.textContent = [x.txn_date, cname, x.website, x.note].filter(Boolean).join(' · ');
@@ -300,13 +431,13 @@ function renderList(){
 $('form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const type = currentType();
-  const title = $('title').value.trim();
+  const title = $('itemSel').value === '__other' ? $('titleOther').value.trim() : $('itemSel').value;
   const amount = parseFloat($('amount').value);
   const date = $('date').value;
   if (!title || !(amount > 0) || !date) return flash($('msg'), t('fill'), false);
 
   let categoryId = Number($('category').value);
-  const newName = $('newCat').value.trim();
+  const newName = $('category').value === '__new' ? $('newCat').value.trim() : '';
 
   if (newName) {
     const existing = cats.find(c => c.type === type && c.name_en.toLowerCase() === newName.toLowerCase());
@@ -325,16 +456,19 @@ $('form').addEventListener('submit', async (ev) => {
   const { error } = await sb.from('transactions').insert({
     category_id: categoryId, type, title, txn_date: date, amount,
     currency: cur, exchange_rate: cur === 'KHR' ? 1 / cfg.KHR_PER_USD : 1,
-    website: $('website').value.trim() || null,
+    website: (($('websiteSel').value === '__new' ? $('newWeb').value : $('websiteSel').value).trim()) || null,
     note: $('note').value.trim() || null
   });
   if (error) return flash($('msg'), error.message, false);
 
-  $('title').value = ''; $('amount').value = ''; $('newCat').value = ''; $('note').value = '';
+  $('titleOther').value = ''; $('amount').value = ''; $('newCat').value = ''; $('newWeb').value = ''; $('note').value = '';
   flash($('msg'), t('saved'));
   $('month').value = date.slice(0,7);
   renderCats();
+  $('category').value = String(categoryId);
+  toggleNew();
   loadTxns();
+  loadWebsites();
 });
 
 // ---------- Start ----------
