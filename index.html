@@ -21,8 +21,8 @@ button{cursor:pointer}.pri{background:var(--ac);color:#fff;border:0;margin-top:1
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .top button,.lnk{width:auto;border:0;background:none;color:var(--ac);padding:0}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.tabs button{padding:8px 2px;font-size:.8rem}.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}@media print{.noprint,.tabs,.top,.mcard{display:none!important}body{background:#fff;color:#000}}
+.tabs button{padding:8px 2px;font-size:.72rem}.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .kpi div{border:1px solid var(--line);border-radius:10px;padding:10px}.kpi small{color:var(--muted);display:block}.kpi b{font-size:1.05rem}
 .in{color:var(--in)}.out{color:var(--out)}.hidden{display:none}
@@ -49,8 +49,8 @@ table{width:100%;border-collapse:collapse;font-size:.8rem}td,th{padding:6px 4px;
 
 <div id="appV" class="hidden">
   <div class="top"><h1>Finance Tracker</h1><button id="bOut">Log out</button></div>
-  <div class="card" style="display:flex;gap:8px;align-items:center"><button class="nav" id="mPrev">‹</button><input type="month" id="month"><button class="nav" id="mNext">›</button></div>
-  <div class="tabs"><button data-t="dash" class="on">Dashboard</button><button data-t="add">Add</button><button data-t="rep">Reports</button><button data-t="set">Setup</button></div>
+  <div class="card mcard" style="display:flex;gap:8px;align-items:center"><button class="nav" id="mPrev">‹</button><input type="month" id="month"><button class="nav" id="mNext">›</button></div>
+  <div class="tabs"><button data-t="dash" class="on">Dashboard</button><button data-t="add">Add</button><button data-t="rep">Reports</button><button data-t="loan">Loans</button><button data-t="set">Setup</button></div>
 
   <div id="t-dash">
     <div class="qa"><button id="qE" style="background:var(--out)">+ Expense</button><button id="qI" style="background:var(--in)">+ Income</button></div>
@@ -84,14 +84,14 @@ table{width:100%;border-collapse:collapse;font-size:.8rem}td,th{padding:6px 4px;
     <option value="5">6. Banking &amp; Loan Report</option><option value="6">7. Annual Financial Summary</option></select>
     <div id="repOut" style="margin-top:12px"></div></div></div>
 
+  <div id="t-loan" class="hidden"><div id="loanBody"></div></div>
+
   <div id="t-set" class="hidden">
     <div class="card"><h2>Budget for the selected month</h2><div id="budF"></div><button class="pri" id="bBud">Save budget</button></div>
     <div class="card"><h2>Savings target for the selected month</h2><input type="number" id="tgt" step="0.01" min="0"><button class="pri" id="bTgt">Save target</button></div>
     <div class="card"><h2>Bank accounts</h2><div id="acL"></div>
       <div class="row"><input id="acN" placeholder="Account name"><input id="acB" type="number" step="0.01" placeholder="Opening balance (USD)"></div><button class="pri" id="bAc">Add account</button></div>
-    <div class="card"><h2>Loans</h2><div id="lnL"></div>
-      <div class="row"><input id="lnN" placeholder="Loan name"><input id="lnP" type="number" step="0.01" placeholder="Principal (USD)"></div>
-      <input id="lnR" type="number" step="0.01" placeholder="Interest rate % per year" style="margin-top:8px"><button class="pri" id="bLn">Add loan</button></div>
+    
   </div>
 </div>
 </div>
@@ -127,7 +127,7 @@ const expCats=()=>cats.filter(c=>c.type==='expense'),incCats=()=>cats.filter(c=>
 function flash(t,ok){const d=document.createElement('div');d.className='msg'+(ok?' ok':'');d.textContent=t;$('msg').innerHTML='';$('msg').appendChild(d);setTimeout(()=>d.remove(),5000)}
 function tbl(h,rows){return '<div class="tw"><table><tr>'+h.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table></div>'}
 function bankBal(){return accts.reduce((a,x)=>a+Number(x.opening_balance),0)+txns.filter(t=>t.account_id).reduce((a,t)=>a+(t.type==='income'?1:-1)*Number(t.amount_usd),0)}
-function owed(){return loans.reduce((a,x)=>a+Number(x.principal),0)-txns.filter(t=>t.loan_id).reduce((a,t)=>a+Number(t.amount_usd),0)}
+function owed(){return loans.reduce((a,x)=>a+lOwe(x),0)}
 
 $('bIn').onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value});if(error)$('lmsg').innerHTML='<div class="msg">'+esc(error.message)+'</div>'};
 $('bUp').onclick=async()=>{const{error}=await sb.auth.signUp({email:$('email').value.trim(),password:$('pw').value});$('lmsg').innerHTML='<div class="msg'+(error?'':' ok')+'">'+esc(error?error.message:'Account created. Confirm your email if asked, then sign in.')+'</div>'};
@@ -138,13 +138,13 @@ async function setUser(u){user=u;$('loginV').classList.toggle('hidden',!!u);$('a
 
 async function loadAll(){
  const q=t=>sb.from(t).select('*');
- const r=await Promise.all([q('categories').order('id'),q('accounts').order('id'),q('loans').order('id'),q('budgets'),q('savings_targets'),q('transactions').order('txn_date',{ascending:false}).order('id',{ascending:false}).limit(5000)]);
+ const r=await Promise.all([q('categories').order('id'),q('accounts').order('id'),q('loans').order('id'),q('budgets'),q('savings_targets'),q('transactions').order('txn_date',{ascending:false}).order('id',{ascending:false}).limit(5000),q('loan_schedule').order('no')]);
  const e=r.find(x=>x.error);if(e)return flash(e.error.message,false);
- [cats,accts,loans,budgets,targets,txns]=r.map(x=>x.data);renderAll()}
-function renderAll(){renderForm();renderDash();renderRep();renderSet()}
+ [cats,accts,loans,budgets,targets,txns,sched]=r.map(x=>x.data);renderAll()}
+function renderAll(){renderForm();renderDash();renderRep();renderSet();renderLoans()}
 $('month').onchange=renderAll;
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
- ['dash','add','rep','set'].forEach(k=>$('t-'+k).classList.toggle('hidden',k!==b.dataset.t))});
+ ['dash','add','rep','loan','set'].forEach(k=>$('t-'+k).classList.toggle('hidden',k!==b.dataset.t))});
 
 let fl='all';
 function renderDash(){
@@ -208,7 +208,7 @@ function renderRep(){const m=mt(),L=inM(m),inc=S(L,'income'),exp=S(L,'expense'),
   for(let k=5;k>=0;k--){const d=new Date(+m.slice(0,4),+m.slice(5)-1-k,1),mm=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),l=inM(mm),a=S(l,'income'),b=S(l,'expense');rows.push([mm,usd(a),usd(b),usd(a-b),a?pct((a-b)/a*100):'0%'])}
   h='<h2>Savings, '+m+'</h2>'+tbl(['',''],[['Income',usd(inc)],['Expenses',usd(exp)],['<b>Savings</b>','<b>'+usd(sv)+'</b>'],['Savings rate',inc?pct(sv/inc*100):'0%'],['Target',usd(tg)],['Progress',tg?pct(sv/tg*100):'—']])+'<h2 style="margin-top:12px">Last 6 months</h2>'+tbl(['Month','Income','Expense','Saved','Rate'],rows)}
  if(i==='5'){const ar=accts.map(a=>{const mv=txns.filter(t=>t.account_id===a.id).reduce((s,t)=>s+(t.type==='income'?1:-1)*Number(t.amount_usd),0);return[esc(a.name),usd(Number(a.opening_balance)),usd(mv),usd(Number(a.opening_balance)+mv)]});
-  const lr=loans.map(l=>{const paid=txns.filter(t=>t.loan_id===l.id).reduce((s,t)=>s+Number(t.amount_usd),0),o=Math.max(Number(l.principal)-paid,0);return[esc(l.name),usd(Number(l.principal)),usd(paid),usd(o),Number(l.interest_rate)+'%',usd(o*Number(l.interest_rate)/1200)]});
+  const lr=loans.map(l=>{const paid=lPaid(l),o=lOwe(l);return[esc(l.name),usd(Number(l.principal)),usd(paid),usd(o),Number(l.interest_rate)+'%',usd(o*Number(l.interest_rate)/1200)]});
   h='<h2>Bank accounts</h2>'+(ar.length?tbl(['Account','Opening','Movement','Balance'],ar.concat([['<b>Total</b>','','','<b>'+usd(bankBal())+'</b>']])):'<p class="m">Add accounts in Setup.</p>')+'<h2 style="margin-top:12px">Loans</h2>'+(lr.length?tbl(['Loan','Principal','Repaid','Owed','Rate','Interest/mo'],lr):'<p class="m">Add loans in Setup.</p>')}
  if(i==='6'){const y=m.slice(0,4),rows=[];let ti=0,te=0;for(let k=1;k<=12;k++){const mm=y+'-'+String(k).padStart(2,'0'),l=inM(mm),a=S(l,'income'),b=S(l,'expense');ti+=a;te+=b;rows.push([mm,usd(a),usd(b),usd(a-b),a?pct((a-b)/a*100):'0%'])}
   rows.push(['<b>'+y+'</b>','<b>'+usd(ti)+'</b>','<b>'+usd(te)+'</b>','<b>'+usd(ti-te)+'</b>',ti?pct((ti-te)/ti*100):'0%']);h='<h2>Annual summary '+y+'</h2>'+tbl(['Month','Income','Expense','Savings','Rate'],rows)}
@@ -219,14 +219,45 @@ function renderSet(){const m=mt();
  $('budF').innerHTML=expCats().map(c=>'<label>'+esc(c.name_en)+'</label><input type="number" step="0.01" min="0" data-b="'+c.id+'" value="'+((budgets.find(x=>x.category_id===c.id&&x.month===m)||{}).amount||'')+'">').join('');
  $('tgt').value=(targets.find(x=>x.month===m)||{}).amount||'';
  $('acL').innerHTML=accts.map(a=>'<div class="m">'+esc(a.name)+' · opening '+usd(Number(a.opening_balance))+' <button class="del" data-da="'+a.id+'">Delete</button></div>').join('');
- $('lnL').innerHTML=loans.map(l=>'<div class="m">'+esc(l.name)+' · '+usd(Number(l.principal))+' @ '+Number(l.interest_rate)+'% <button class="del" data-dl="'+l.id+'">Delete</button></div>').join('')}
+ }
 const done=async(p)=>{const{error}=await p;if(error)return flash(error.message,false);flash('Saved.',true);loadAll()};
 $('bBud').onclick=()=>done(sb.from('budgets').upsert([...document.querySelectorAll('[data-b]')].filter(x=>x.value!=='').map(x=>({user_id:user.id,category_id:Number(x.dataset.b),month:mt(),amount:Number(x.value)})),{onConflict:'user_id,category_id,month'}));
 $('bTgt').onclick=()=>done(sb.from('savings_targets').upsert({user_id:user.id,month:mt(),amount:Number($('tgt').value||0)},{onConflict:'user_id,month'}));
 $('bAc').onclick=()=>$('acN').value.trim()&&done(sb.from('accounts').insert({name:$('acN').value.trim(),opening_balance:Number($('acB').value||0)}));
-$('bLn').onclick=()=>$('lnN').value.trim()&&done(sb.from('loans').insert({name:$('lnN').value.trim(),principal:Number($('lnP').value||0),interest_rate:Number($('lnR').value||0)}));
 $('acL').onclick=e=>e.target.dataset.da&&confirm('Delete account?')&&done(sb.from('accounts').delete().eq('id',e.target.dataset.da));
-$('lnL').onclick=e=>e.target.dataset.dl&&confirm('Delete loan?')&&done(sb.from('loans').delete().eq('id',e.target.dataset.dl));
+let sched=[],lv=null,lid=null;
+const LT=['Bank','Friend','Family','Other'],paidR=x=>!!x.paid_date,lSch=l=>sched.filter(r=>r.loan_id===l.id);
+const lPaid=l=>{const r=lSch(l);return r.length?r.filter(paidR).reduce((a,x)=>a+Number(x.principal),0):txns.filter(t=>t.loan_id===l.id).reduce((a,t)=>a+Number(t.amount_usd),0)};
+const lOwe=l=>Math.max(Number(l.principal)-lPaid(l),0);
+const addTxn=(l,amt,date,note,title)=>sb.from('transactions').insert({category_id:cats.find(c=>c.name_en===EC[4]).id,type:'expense',title:title||'Loan repayment',txn_date:date,amount:amt,currency:'USD',exchange_rate:1,loan_id:l.id,note:note||l.name}).select('id').single();
+const kp=(a,b,c)=>'<div><small>'+a+'</small><b class="'+(c||'')+'">'+b+'</b></div>';
+function renderLoans(){const b=$('loanBody');
+ if(lv==='form'){const l=lid?loans.find(x=>x.id===lid):{};
+  b.innerHTML='<div class="card"><h2>'+(lid?'Edit loan':'New loan')+'</h2><label>Borrowed from</label><select id="fT">'+LT.map(t=>'<option'+(l.lender_type===t?' selected':'')+'>'+t+'</option>').join('')+'</select><label>Name (e.g. ACLEDA Bank, Soklay)</label><input id="fN" value="'+esc(l.name||'')+'"><div class="row"><div><label>Amount borrowed (USD)</label><input id="fP" type="number" step="0.01" value="'+(l.principal??'')+'"></div><div><label>Interest % per year</label><input id="fR" type="number" step="0.01" value="'+(l.interest_rate??0)+'"></div></div><label>Date borrowed</label><input id="fD" type="date" value="'+(l.start_date||today())+'"><label>Note</label><textarea id="fNote" rows="2">'+esc(l.note||'')+'</textarea><button class="pri" data-a="saveloan">Save</button><button data-a="back" style="margin-top:8px">Cancel</button></div>';return}
+ if(lv==='det'){const l=loans.find(x=>x.id===lid);if(!l){lv=null;return renderLoans()}
+  const sc=lSch(l),hist=txns.filter(t=>t.loan_id===l.id);
+  const rows=sc.map(x=>[x.no,x.due_date,usd(+x.principal),usd(+x.interest),usd(+x.total),usd(+x.balance),paidR(x)?'<button class="del" style="color:var(--in)" data-a="unpay" data-id="'+x.id+'">✓ '+x.paid_date+'</button>':'<button class="del noprint" style="color:var(--ac)" data-a="pay" data-id="'+x.id+'">Mark paid</button>']);
+  b.innerHTML='<div class="noprint"><button class="lnk" data-a="back">‹ All loans</button></div><div class="card"><h2>'+esc(l.name)+' <span class="m">'+esc(l.lender_type)+'</span></h2><div class="kpi">'+kp('Borrowed',usd(+l.principal))+kp('Repaid',usd(lPaid(l)),'in')+kp('Still owed',usd(lOwe(l)),'out')+'</div><p class="m">'+(l.start_date?'Borrowed '+l.start_date+' · ':'')+'Interest '+Number(l.interest_rate)+'%/yr'+(l.note?' · '+esc(l.note):'')+'</p><div class="noprint" style="display:flex;gap:8px"><button data-a="editloan">Edit</button><button data-a="delloan" style="color:var(--out)">Delete</button><button data-a="print">Print / PDF</button></div></div>'
+  +'<div class="card noprint"><h2>Add repayment</h2><div class="row"><input id="rA" type="number" step="0.01" placeholder="Amount (USD)"><input id="rD" type="date" value="'+today()+'"></div><input id="rN" placeholder="Note (optional)" style="margin-top:8px"><button class="pri" data-a="addrep">Save repayment</button></div>'
+  +(sc.length?'<div class="card"><h2>Payment schedule</h2>'+tbl(['#','Date','Principal','Interest','Total','Balance','Status'],rows)+'</div>':'')
+  +'<div class="card"><h2>Repayments recorded</h2>'+(hist.length?hist.map(t=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><div>'+esc(t.title)+'<div class="m">'+esc(t.txn_date)+(t.note?' · '+esc(t.note):'')+'</div></div><div style="text-align:right;white-space:nowrap"><b class="out">'+usd(+t.amount_usd)+'</b><br><button class="del noprint" style="color:var(--ac)" data-a="tedit" data-id="'+t.id+'">Edit</button> <button class="del noprint" data-a="tdel" data-id="'+t.id+'">Delete</button></div></div>').join(''):'<p class="m">None yet.</p>')+'</div>';return}
+ const tb=loans.reduce((a,x)=>a+Number(x.principal),0),to=loans.reduce((a,x)=>a+lOwe(x),0);
+ b.innerHTML='<div class="card"><div class="kpi">'+kp('Total borrowed',usd(tb))+kp('Total repaid',usd(tb-to),'in')+kp('Still owed',usd(to),'out')+'</div></div><button class="pri" data-a="newloan" style="margin:0 0 8px">+ New loan (bank, friend, family)</button>'
+  +(loans.length?loans.map(l=>{const o=lOwe(l),p=Number(l.principal),nx=lSch(l).find(x=>!paidR(x));return '<div class="card" data-a="open" data-id="'+l.id+'" style="cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(l.name)+'</b><span class="m">'+esc(l.lender_type)+'</span></div><div class="bar" style="margin:8px 0"><i style="width:'+(p?Math.min(100,(p-o)/p*100):0)+'%;background:var(--in)"></i></div><div class="m">Owed '+usd(o)+' of '+usd(p)+(nx?' · Next: '+nx.due_date+' '+usd(+nx.total):'')+'</div></div>'}).join(''):'<p class="m">No loans yet.</p>')}
+$('loanBody').onclick=async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=Number(t.dataset.id),l=loans.find(x=>x.id===lid),go=(v,i)=>{lv=v;lid=i;renderLoans();window.scrollTo(0,0)};
+ const fin=async r=>{if(r.error)return flash(r.error.message,false);await loadAll()};
+ if(a==='newloan')return go('form',null);if(a==='open')return go('det',id);if(a==='editloan')return go('form',lid);
+ if(a==='back')return go(lid&&lv==='form'?'det':null,lv==='form'?lid:null);if(a==='print')return window.print();
+ if(a==='saveloan'){const row={lender_type:$('fT').value,name:$('fN').value.trim(),principal:Number($('fP').value||0),interest_rate:Number($('fR').value||0),start_date:$('fD').value||null,note:$('fNote').value.trim()||null};
+  if(!row.name)return flash('Enter a name.',false);const w=lid;lv=w?'det':null;return fin(await(w?sb.from('loans').update(row).eq('id',w):sb.from('loans').insert(row)))}
+ if(a==='delloan'){if(!confirm('Delete this loan and its schedule? Repayment transactions are kept.'))return;lv=null;lid=null;return fin(await sb.from('loans').delete().eq('id',l.id))}
+ if(a==='addrep'){const v=parseFloat($('rA').value);if(!(v>0))return flash('Enter the repayment amount.',false);const r=await addTxn(l,v,$('rD').value||today(),$('rN').value.trim());if(r.error)return flash(r.error.message,false);flash('Saved.',true);return loadAll()}
+ if(a==='pay'){const x=sched.find(r=>r.id===id),d=prompt('Payment date (YYYY-MM-DD)',today());if(!d)return;let tx=null;
+  if(confirm('Also add this payment to your transactions as an expense?\nOK = add it.  Cancel = only mark as paid (already recorded).')){const r=await addTxn(l,Number(x.total),d,'Installment #'+x.no,'Loan repayment #'+x.no);if(r.error)return flash(r.error.message,false);tx=r.data.id}
+  return fin(await sb.from('loan_schedule').update({paid_date:d,txn_id:tx}).eq('id',id))}
+ if(a==='unpay'){const x=sched.find(r=>r.id===id);if(!confirm('Mark as not paid?'+(x.txn_id?' The linked expense will be deleted.':'')))return;if(x.txn_id)await sb.from('transactions').delete().eq('id',x.txn_id);return fin(await sb.from('loan_schedule').update({paid_date:null,txn_id:null}).eq('id',id))}
+ if(a==='tedit')return startEdit(id);
+ if(a==='tdel'){if(!confirm('Delete this repayment?'))return;return fin(await sb.from('transactions').delete().eq('id',id))}};
 sb.auth.getSession().then(({data})=>setUser(data.session?data.session.user:null));
 </script>
 </body>
