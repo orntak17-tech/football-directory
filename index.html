@@ -264,8 +264,7 @@ function borOutstanding(b){return Math.max(Number(b.amount)-borPaid(b.id),0)}
 function borStatus(b){const o=borOutstanding(b);if(o<=0.000001)return 'paid';if(b.due_date&&b.due_date<today())return 'overdue';return 'outstanding'}
 function renderBorrowings(){
  const totals=['USD','KHR'].map(cur=>{const bs=borrowings.filter(b=>b.currency===cur),principal=bs.reduce((s,b)=>s+Number(b.amount),0),repaid=bs.reduce((s,b)=>s+borPaid(b.id),0);return {cur,principal,repaid,outstanding:Math.max(principal-repaid,0)}});
- const total=borrowings.reduce((s,b)=>s+Number(b.amount),0),paid=borrowings.reduce((s,b)=>s+borPaid(b.id),0);
- const k=[['Borrowed (USD)',borMoney(totals[0].principal,'USD')],['Borrowed (KHR)',borMoney(totals[1].principal,'KHR')],['Outstanding',totals.map(x=>borMoney(x.outstanding,x.cur)).join(' / ')],['Repaid',totals.map(x=>borMoney(x.repaid,x.cur)).join(' / ')],['Repayment progress',total?pct(paid/total*100):'0%']];
+ const k=[['Borrowed (USD)',borMoney(totals[0].principal,'USD')],['Borrowed (KHR)',borMoney(totals[1].principal,'KHR')],['Outstanding',totals.map(x=>borMoney(x.outstanding,x.cur)).join(' / ')],['Repaid',totals.map(x=>borMoney(x.repaid,x.cur)).join(' / ')],['Repayment progress',totals.map(x=>x.cur+' '+(x.principal?pct(x.repaid/x.principal*100):'0%')).join(' · ')]];
  $('borKpi').innerHTML=k.map(x=>'<div><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('');
  const q=($('borSearch').value||'').trim().toLowerCase();
  const list=borrowings.filter(b=>(borFilter==='all'||borStatus(b)===borFilter)&&(!q||(b.lender_name+' '+(b.notes||'')).toLowerCase().includes(q)));
