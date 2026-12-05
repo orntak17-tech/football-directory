@@ -1,249 +1,345 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="km">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Football Database Explorer</title>
+<title>Income & Expense</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f3f6f5;--sf:#fff;--tx:#1b2a26;--mu:#5a6c66;--ln:#d8e1de;--ac:#0f6b57;--act:#fff;--hd:#e6efec;--er:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#111a17;--sf:#1a2522;--tx:#e5eeeb;--mu:#98aaa4;--ln:#2d3c38;--ac:#4cc3a4;--act:#0a1411;--hd:#23322e;--er:#ff8a80;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
-.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
-nav{background:var(--sf);border-right:1px solid var(--ln);padding:16px 10px;position:sticky;top:0;height:100vh;overflow-y:auto}
-nav h1{font-size:1.05rem;margin:0 8px 10px}
-nav h3{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:14px 8px 4px}
-nav a{display:block;padding:6px 10px;border-radius:6px;color:var(--tx);text-decoration:none;font-size:.92rem}
-nav a:hover{background:var(--hd)}
-nav a.on{background:var(--ac);color:var(--act)}
-main{padding:20px;min-width:0}
-h2{margin:0 0 4px;font-size:1.4rem}
-.sub{color:var(--mu);margin:0 0 14px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
-.card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:14px;text-decoration:none;color:var(--tx)}
-.card:hover{border-color:var(--ac)}
-.card b{display:block;font-size:1.5rem}
-.card span{color:var(--mu);font-size:.85rem}
-.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-input{font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:7px 10px;min-width:220px}
-button{font:inherit;background:var(--ac);color:var(--act);border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
-button:disabled{opacity:.4;cursor:default}
-.wrap{overflow-x:auto;background:var(--sf);border:1px solid var(--ln);border-radius:10px}
-table{width:100%;border-collapse:collapse;min-width:600px}
-th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--ln);white-space:nowrap}
-th{background:var(--hd);font-weight:600;position:sticky;top:0}
-th.s{cursor:pointer}
-tr:hover td{background:var(--hd)}
-.pg{display:flex;gap:12px;align-items:center;margin-top:12px;color:var(--mu)}
-.er{color:var(--er);padding:14px}
-a.lk{color:var(--ac)}
-a.rn{color:inherit;font-weight:700;text-decoration:none}
-select{font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:7px 10px}
-button.g{background:transparent;color:var(--ac);border:1px solid var(--ac)}
-.rf{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:16px;margin-bottom:14px}
-.rf label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mu);gap:4px}
-.rf label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--tx)}
-.rf input,.rf select{min-width:0}
-.rf input[type=checkbox]{width:auto}
-.er2{color:var(--er)}
-@media print{nav,.np,.pg{display:none!important}.app{display:block}}
-@media(max-width:800px){.app{grid-template-columns:1fr}nav{position:static;height:auto;display:flex;flex-wrap:wrap;gap:4px;border-right:0;border-bottom:1px solid var(--ln)}nav h1,nav h3{width:100%}}
+  :root{--bg:#f6f7f9;--card:#fff;--text:#1d2330;--muted:#6b7280;--line:#e5e7eb;--in:#16a34a;--out:#dc2626;--accent:#2563eb}
+  @media (prefers-color-scheme: dark){
+    :root{--bg:#111418;--card:#1b1f27;--text:#e7e9ee;--muted:#9aa3b2;--line:#2c3340;--in:#4ade80;--out:#f87171;--accent:#60a5fa}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New','Noto Sans Khmer','Khmer OS Battambang',monospace;line-height:1.6}
+  .wrap{max-width:760px;margin:0 auto;padding:16px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  h1{font-size:1.3rem;margin:8px 0}
+  .top{display:flex;gap:12px;align-items:center}
+  .linkbtn{background:none;border:0;color:var(--accent);cursor:pointer;padding:0;font:inherit;width:auto}
+  .linkbtn.on{font-weight:700}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+  .stats small{color:var(--muted);display:block}
+  .stats b{font-size:1.1rem}
+  .in{color:var(--in)} .out{color:var(--out)}
+  label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+  input,select,textarea,button{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .seg label{margin:0;color:inherit;font-size:1rem}
+  .seg input{position:absolute;opacity:0;width:0;padding:0}
+  .seg span{display:block;text-align:center;padding:10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+  .seg input:checked + span.i{background:var(--in);color:#fff;border-color:var(--in)}
+  .seg input:checked + span.o{background:var(--out);color:#fff;border-color:var(--out)}
+  button.primary{background:var(--accent);color:#fff;border:0;margin-top:14px;cursor:pointer;font-weight:600}
+  button.secondary{background:none;color:var(--accent);border:1px solid var(--accent);margin-top:8px;cursor:pointer}
+  .msg{padding:10px;border-radius:8px;margin:8px 0}
+  .msg.ok{background:rgba(22,163,74,.15)} .msg.bad{background:rgba(220,38,38,.15)}
+  .txn{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .txn:last-child{border-bottom:0}
+  .meta{color:var(--muted);font-size:.8rem}
+  .del{width:auto;padding:2px 8px;font-size:.75rem;color:var(--out);background:none;border:1px solid var(--line);cursor:pointer;margin-top:4px}
+  .right{text-align:right;white-space:nowrap}
+  .hidden{display:none}
+  .login{max-width:340px;margin:12vh auto 0}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
-<div class="app">
-<nav id="nav"></nav>
-<main id="main"></main>
+<div class="wrap">
+
+  <!-- Login -->
+  <div id="loginView" class="hidden login card">
+    <h1 data-i="title"></h1>
+    <div id="loginMsg"></div>
+    <label data-i="email"></label>
+    <input id="email" type="email" autocomplete="email">
+    <label data-i="password"></label>
+    <input id="password" type="password" autocomplete="current-password">
+    <button class="primary" id="btnLogin" data-i="signin"></button>
+    <button class="secondary" id="btnSignup" data-i="signup"></button>
+    <p style="text-align:center;margin-top:12px">
+      <button class="linkbtn" data-lang="km">ខ្មែរ</button> ·
+      <button class="linkbtn" data-lang="en">EN</button>
+    </p>
+  </div>
+
+  <!-- App -->
+  <div id="appView" class="hidden">
+    <header>
+      <h1 data-i="title"></h1>
+      <div class="top">
+        <span>
+          <button class="linkbtn" data-lang="km">ខ្មែរ</button> ·
+          <button class="linkbtn" data-lang="en">EN</button>
+        </span>
+        <button class="linkbtn" id="btnLogout" data-i="logout"></button>
+      </div>
+    </header>
+
+    <div id="msg"></div>
+
+    <div class="card">
+      <label data-i="month"></label>
+      <input type="month" id="month">
+      <div class="stats" style="margin-top:12px">
+        <div><small data-i="total_in"></small><b class="in" id="sumIn">$0.00</b></div>
+        <div><small data-i="total_out"></small><b class="out" id="sumOut">$0.00</b></div>
+        <div><small data-i="balance"></small><b id="sumBal">$0.00</b></div>
+      </div>
+      <small class="meta" data-i="usd_note"></small>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:1.05rem;margin:0 0 4px" data-i="add"></h2>
+      <form id="form" autocomplete="off">
+        <div class="seg" style="margin-top:10px">
+          <label><input type="radio" name="type" value="expense" checked><span class="o" data-i="expense"></span></label>
+          <label><input type="radio" name="type" value="income"><span class="i" data-i="income"></span></label>
+        </div>
+
+        <label data-i="item"></label>
+        <input type="text" id="title" maxlength="150" required>
+
+        <div class="row">
+          <div><label data-i="amount"></label>
+            <input type="number" id="amount" step="0.01" min="0" inputmode="decimal" required></div>
+          <div><label data-i="currency"></label>
+            <select id="currency"><option>USD</option><option>KHR</option></select></div>
+        </div>
+
+        <div class="row">
+          <div><label data-i="category"></label><select id="category"></select></div>
+          <div><label data-i="date"></label><input type="date" id="date" required></div>
+        </div>
+
+        <label data-i="newcat"></label>
+        <input type="text" id="newCat" maxlength="100" data-ph="newcat_ph">
+
+        <label data-i="website"></label>
+        <input type="text" id="website" maxlength="150">
+
+        <label data-i="note"></label>
+        <textarea id="note" rows="2"></textarea>
+
+        <button class="primary" type="submit" data-i="save"></button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:1.05rem;margin:0 0 8px" data-i="recent"></h2>
+      <div id="list"></div>
+    </div>
+  </div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
 <script>
-// ===== PASTE YOUR SUPABASE DETAILS HERE =====
-var SUPABASE_URL = "https://gfqawhjrbagorcuyaxmq.supabase.co";
-var SUPABASE_KEY = "sb_publishable_DJFJk8Cfp-eqKxC2WFiNVg_8GMONqMg";
-// ============================================
+const cfg = window.APP_CONFIG;
+const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 
-var db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-var e = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-var d = v => v == null || v === '' ? '—' : e(v);
-var n = v => v == null ? '—' : Number(v).toLocaleString();
-var money = v => v == null ? '—' : '$' + Number(v).toLocaleString();
-var pn = o => o ? e(o.first_name + ' ' + o.last_name) : '—';
-var T = (o, k) => o ? d(o[k]) : '—';
+const I = {
+  en: {title:'Income & Expense', email:'Email', password:'Password', signin:'Sign in', signup:'Create account',
+    logout:'Log out', month:'Month', total_in:'Total income', total_out:'Total expense', balance:'Balance',
+    usd_note:'All totals in USD', add:'Add item', income:'Income', expense:'Expense',
+    item:'Item (e.g. Pay rent)', amount:'Amount', currency:'Currency', category:'Category', date:'Date',
+    newcat:'+ New category (optional)', newcat_ph:'New category name', website:'Website (optional)',
+    note:'Note (optional)', save:'Save', recent:'Transactions', del:'Delete', confirm:'Delete this item?',
+    empty:'No items yet.', saved:'Saved.', fill:'Please fill in item and amount.',
+    checkmail:'Account created. If email confirmation is on, check your inbox, then sign in.'},
+  km: {title:'ចំណូល និង ចំណាយ', email:'អ៊ីមែល', password:'ពាក្យសម្ងាត់', signin:'ចូល', signup:'បង្កើតគណនី',
+    logout:'ចាកចេញ', month:'ខែ', total_in:'ចំណូលសរុប', total_out:'ចំណាយសរុប', balance:'សមតុល្យ',
+    usd_note:'សរុបជាដុល្លារអាមេរិក', add:'បន្ថែមធាតុថ្មី', income:'ចំណូល', expense:'ចំណាយ',
+    item:'ធាតុ (ឧ. បង់ថ្លៃជួលផ្ទះ)', amount:'ចំនួនទឹកប្រាក់', currency:'រូបិយប័ណ្ណ', category:'ប្រភេទរង', date:'កាលបរិច្ឆេទ',
+    newcat:'+ ប្រភេទថ្មី (មិនបង្ខំ)', newcat_ph:'ឈ្មោះប្រភេទថ្មី', website:'គេហទំព័រ (មិនបង្ខំ)',
+    note:'កំណត់ចំណាំ (មិនបង្ខំ)', save:'រក្សាទុក', recent:'ប្រតិបត្តិការ', del:'លុប', confirm:'លុបធាតុនេះ?',
+    empty:'មិនទាន់មានទិន្នន័យ។', saved:'បានរក្សាទុក។', fill:'សូមបំពេញធាតុ និងចំនួនទឹកប្រាក់។',
+    checkmail:'បានបង្កើតគណនី។ បើមានការបញ្ជាក់អ៊ីមែល សូមពិនិត្យអ៊ីមែល រួចចូល។'}
+};
+let lang = localStorage.getItem('lang') || 'km';
+const t = k => I[lang][k];
+const $ = id => document.getElementById(id);
 
-var TABLES = [
-{id:'countries',g:'Football',label:'Countries',pk:'country_id',s:'country_name',
- c:[['ID',r=>d(r.country_id),'country_id'],['Country',r=>d(r.country_name),'country_name'],['Continent',r=>d(r.continent),'continent']]},
-{id:'leagues',g:'Football',label:'Leagues',pk:'league_id',s:'league_name',sel:'*,countries(country_name)',
- c:[['ID',r=>d(r.league_id),'league_id'],['League',r=>d(r.league_name),'league_name'],['Country',r=>T(r.countries,'country_name')],['Tier',r=>d(r.tier),'tier']]},
-{id:'teams',g:'Football',label:'Teams',pk:'team_id',s:'team_name',sel:'*,countries(country_name),leagues(league_name)',
- c:[['ID',r=>d(r.team_id),'team_id'],['Team',r=>d(r.team_name),'team_name'],['Country',r=>T(r.countries,'country_name')],['League',r=>T(r.leagues,'league_name')],['City',r=>d(r.city),'city'],['Founded',r=>d(r.founded_year),'founded_year'],['Stadium',r=>d(r.stadium),'stadium'],['Capacity',r=>n(r.stadium_capacity),'stadium_capacity']]},
-{id:'matches',g:'Football',label:'Matches',pk:'match_id',s:'season',big:1,
- sel:'*,home:teams!home_team_id(team_name),away:teams!away_team_id(team_name),leagues(league_name),referees(full_name)',
- o:[['match_date',false],['match_id',false]],
- c:[['Date',r=>d(r.match_date),'match_date'],['Season',r=>d(r.season),'season'],['League',r=>T(r.leagues,'league_name')],['Home',r=>T(r.home,'team_name')],['Score',r=>n(r.home_goals)+' - '+n(r.away_goals)],['Away',r=>T(r.away,'team_name')],['Referee',r=>T(r.referees,'full_name')],['Attendance',r=>n(r.attendance),'attendance']]},
-{id:'v_league_table',g:'Football',label:'League Standings',s:'team_name',
- o:[['season',false],['league_id',true],['position',true]],
- c:[['Season',r=>d(r.season),'season'],['League',r=>d(r.league_name),'league_name'],['Pos',r=>d(r.position),'position'],['Team',r=>d(r.team_name),'team_name'],['P',r=>d(r.played),'played'],['W',r=>d(r.won),'won'],['D',r=>d(r.drawn),'drawn'],['L',r=>d(r.lost),'lost'],['GF',r=>d(r.goals_for),'goals_for'],['GA',r=>d(r.goals_against),'goals_against'],['GD',r=>d(r.goal_diff),'goal_diff'],['Pts',r=>d(r.points),'points']]},
-{id:'players',g:'Football',label:'Players',pk:'player_id',s:'last_name',sel:'*,teams(team_name),countries(country_name)',
- c:[['ID',r=>d(r.player_id),'player_id'],['Name',r=>pn(r)],['Team',r=>T(r.teams,'team_name')],['Country',r=>T(r.countries,'country_name')],['Pos',r=>d(r.position),'position'],['Shirt',r=>d(r.shirt_number),'shirt_number'],['Born',r=>d(r.birth_date),'birth_date'],['Height',r=>r.height_cm?d(r.height_cm)+' cm':'—','height_cm'],['Value',r=>money(r.market_value),'market_value']]},
-{id:'coaches',g:'Football',label:'Coaches',pk:'coach_id',s:'full_name',sel:'*,teams(team_name),countries(country_name)',
- c:[['ID',r=>d(r.coach_id),'coach_id'],['Name',r=>d(r.full_name),'full_name'],['Team',r=>T(r.teams,'team_name')],['Country',r=>T(r.countries,'country_name')],['Since',r=>d(r.start_date),'start_date']]},
-{id:'referees',g:'Football',label:'Referees',pk:'referee_id',s:'full_name',sel:'*,countries(country_name)',
- c:[['ID',r=>d(r.referee_id),'referee_id'],['Name',r=>d(r.full_name),'full_name'],['Country',r=>T(r.countries,'country_name')]]},
-{id:'match_events',g:'Football',label:'Match Events',pk:'event_id',s:'event_type',big:1,
- sel:'*,matches(match_date),teams(team_name),players(first_name,last_name)',
- c:[['ID',r=>d(r.event_id),'event_id'],['Match date',r=>T(r.matches,'match_date')],['Team',r=>T(r.teams,'team_name')],['Player',r=>pn(r.players)],['Minute',r=>d(r.minute),'minute'],['Event',r=>d(r.event_type),'event_type']]},
-{id:'player_match_stats',g:'Football',label:'Player Stats',pk:'stat_id',big:1,sel:'*,players(first_name,last_name),teams(team_name)',
- c:[['ID',r=>d(r.stat_id),'stat_id'],['Match',r=>d(r.match_id),'match_id'],['Player',r=>pn(r.players)],['Team',r=>T(r.teams,'team_name')],['Min',r=>d(r.minutes_played),'minutes_played'],['Goals',r=>d(r.goals),'goals'],['Assists',r=>d(r.assists),'assists'],['Shots',r=>d(r.shots),'shots'],['Passes',r=>d(r.passes),'passes'],['Yellow',r=>d(r.yellow_cards),'yellow_cards'],['Red',r=>d(r.red_cards),'red_cards'],['Rating',r=>d(r.rating),'rating']]},
-{id:'transfers',g:'Football',label:'Transfers',pk:'transfer_id',sel:'*,players(first_name,last_name),from:teams!from_team_id(team_name),to:teams!to_team_id(team_name)',
- c:[['ID',r=>d(r.transfer_id),'transfer_id'],['Player',r=>pn(r.players)],['From',r=>T(r.from,'team_name')],['To',r=>T(r.to,'team_name')],['Date',r=>d(r.transfer_date),'transfer_date'],['Fee',r=>money(r.fee),'fee']]},
-{id:'trophies',g:'Football',label:'Trophies',pk:'trophy_id',s:'trophy_name',sel:'*,teams(team_name),leagues(league_name)',
- c:[['ID',r=>d(r.trophy_id),'trophy_id'],['Trophy',r=>d(r.trophy_name),'trophy_name'],['Type',r=>d(r.trophy_type),'trophy_type'],['Winner',r=>T(r.teams,'team_name')],['League',r=>T(r.leagues,'league_name')],['Season',r=>d(r.season),'season']]},
-{id:'sponsors',g:'Football',label:'Sponsors',pk:'sponsor_id',s:'sponsor_name',
- c:[['ID',r=>d(r.sponsor_id),'sponsor_id'],['Sponsor',r=>d(r.sponsor_name),'sponsor_name'],['Industry',r=>d(r.industry),'industry']]},
-{id:'team_sponsors',g:'Football',label:'Team Sponsors',o:[['team_id',true],['sponsor_id',true]],sel:'*,teams(team_name),sponsors(sponsor_name)',
- c:[['Team',r=>T(r.teams,'team_name')],['Sponsor',r=>T(r.sponsors,'sponsor_name')],['Deal value',r=>money(r.deal_value),'deal_value'],['Since',r=>d(r.start_year),'start_year']]}
-];
+let user = null, cats = [], txns = [];
 
-var PS = 25, cur = null, page = 0, sortKey = null, asc = true, term = '', timer;
-var nav = document.getElementById('nav'), main = document.getElementById('main');
+function pad(n){ return String(n).padStart(2,'0'); }
+function todayStr(){ const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function nextMonthStart(m){ const [y,mo]=m.split('-').map(Number); const d=new Date(y,mo,1); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-01`; }
+const usd = n => (n<0?'−':'') + '$' + Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 
-function buildNav(){
-  var h = '<h1>⚽ Database Explorer</h1><a href="#home" id="n-home">Overview</a>', g = '';
-  TABLES.forEach(t => {
-    if (t.g !== g){ g = t.g; h += '<h3>' + e(g) + '</h3>'; }
-    h += '<a href="#' + t.id + '" id="n-' + t.id + '">' + e(t.label) + '</a>';
-  });
-  h += '<h3>Reports</h3><a href="#reports" id="n-reports">📋 Reports</a>';
-  nav.innerHTML = h;
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i]').forEach(el => el.textContent = t(el.dataset.i));
+  document.querySelectorAll('[data-ph]').forEach(el => el.placeholder = t(el.dataset.ph));
+  document.querySelectorAll('[data-lang]').forEach(el => el.classList.toggle('on', el.dataset.lang === lang));
+  if (user) { renderCats(); renderList(); }
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+  lang = b.dataset.lang; localStorage.setItem('lang', lang); applyLang();
+}));
+
+function flash(target, text, ok=true){
+  target.innerHTML = '';
+  const d = document.createElement('div');
+  d.className = 'msg ' + (ok ? 'ok' : 'bad');
+  d.textContent = text;
+  target.appendChild(d);
+  setTimeout(() => { if (d.parentNode) d.remove(); }, 5000);
 }
 
-async function home(){
-  main.innerHTML = '<h2>Overview</h2><p class="sub">Click a table to browse it. Counting rows…</p><div class="cards" id="cards"></div>';
-  var box = document.getElementById('cards');
-  box.innerHTML = '<a class="card" href="#reports"><b>' + REPORTS.length + '</b><span>Reports</span></a>' + TABLES.map(t => '<a class="card" href="#' + t.id + '"><b id="c-' + t.id + '">…</b><span>' + e(t.label) + '</span></a>').join('');
-  TABLES.forEach(async t => {
-    var r = await db.from(t.id).select('*', {count: t.big ? 'estimated' : 'exact', head: true});
-    var el = document.getElementById('c-' + t.id);
-    if (el) el.textContent = r.error ? '!' : n(r.count);
-  });
-}
+// ---------- Auth ----------
+$('btnLogin').addEventListener('click', async () => {
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+  if (error) flash($('loginMsg'), error.message, false);
+});
+$('btnSignup').addEventListener('click', async () => {
+  const { error } = await sb.auth.signUp({ email: $('email').value.trim(), password: $('password').value });
+  flash($('loginMsg'), error ? error.message : t('checkmail'), !error);
+});
+$('btnLogout').addEventListener('click', () => sb.auth.signOut());
 
-async function load(){
-  var t = cur, from = page * PS;
-  var q = db.from(t.id).select(t.sel || '*', {count: t.big ? 'estimated' : 'exact'});
-  if (term && t.s) q = q.ilike(t.s, '%' + term + '%');
-  var o = (t.o || (t.pk ? [[t.pk, true]] : []));
-  if (sortKey) o = [[sortKey, asc]].concat(o.filter(x => x[0] !== sortKey));
-  o.forEach(x => { q = q.order(x[0], {ascending: x[1]}); });
-  var r = await q.range(from, from + PS - 1);
-  var body = document.getElementById('body'), info = document.getElementById('info');
-  if (r.error){
-    body.innerHTML = '<tr><td class="er" colspan="20">Could not load: ' + e(r.error.message) + '</td></tr>';
-    info.textContent = ''; return;
+sb.auth.onAuthStateChange((_event, session) => { setUser(session ? session.user : null); });
+
+async function setUser(u){
+  user = u;
+  $('loginView').classList.toggle('hidden', !!u);
+  $('appView').classList.toggle('hidden', !u);
+  if (u) {
+    if (!$('month').value) $('month').value = todayStr().slice(0,7);
+    if (!$('date').value) $('date').value = todayStr();
+    await loadCats();
+    await loadTxns();
+  } else {
+    cats = []; txns = [];
   }
-  var rows = r.data, total = r.count == null ? rows.length : r.count;
-  body.innerHTML = rows.length
-    ? rows.map(x => '<tr>' + t.c.map(c => '<td>' + c[1](x) + '</td>').join('') + '</tr>').join('')
-    : '<tr><td colspan="20" class="sub">No rows found.</td></tr>';
-  var pages = Math.max(1, Math.ceil(total / PS));
-  info.textContent = (rows.length ? from + 1 : 0) + '–' + (from + rows.length) + ' of ' + n(total) + (t.big ? ' (approx.)' : '') + ' · page ' + (page + 1) + ' of ' + n(pages);
-  document.getElementById('prev').disabled = page === 0;
-  document.getElementById('next').disabled = from + PS >= total;
 }
 
-function show(t){
-  cur = t; page = 0; sortKey = null; asc = true; term = '';
-  main.innerHTML = '<h2>' + e(t.label) + '</h2><p class="sub">Table: <code>' + e(t.id) + '</code></p>' +
-    '<div class="bar">' + (t.s ? '<input id="q" placeholder="Search by ' + e(t.s) + '…">' : '') + '</div>' +
-    '<div class="wrap"><table><thead><tr>' +
-    t.c.map((c, i) => '<th' + (c[2] ? ' class="s" data-k="' + c[2] + '" title="Click to sort"' : '') + '>' + e(c[0]) + '</th>').join('') +
-    '</tr></thead><tbody id="body"><tr><td class="sub" colspan="20">Loading…</td></tr></tbody></table></div>' +
-    '<div class="pg"><button id="prev">Previous</button><button id="next">Next</button><span id="info"></span></div>';
-  var q = document.getElementById('q');
-  if (q) q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { term = q.value.trim(); page = 0; load(); }, 300); });
-  document.getElementById('prev').onclick = () => { page--; load(); };
-  document.getElementById('next').onclick = () => { page++; load(); };
-  main.querySelectorAll('th.s').forEach(th => th.onclick = () => {
-    var k = th.dataset.k; asc = sortKey === k ? !asc : true; sortKey = k; page = 0;
-    main.querySelectorAll('th.s').forEach(x => x.textContent = x.textContent.replace(/ [▲▼]$/, ''));
-    th.textContent += asc ? ' ▲' : ' ▼'; load();
+// ---------- Data ----------
+async function loadCats(){
+  const { data, error } = await sb.from('categories').select('*').order('name_en');
+  if (error) return flash($('msg'), error.message, false);
+  cats = data;
+  renderCats();
+}
+async function loadTxns(){
+  const m = $('month').value;
+  const { data, error } = await sb.from('transactions')
+    .select('*, categories(name_en, name_km)')
+    .gte('txn_date', m + '-01').lt('txn_date', nextMonthStart(m))
+    .order('txn_date', { ascending:false }).order('id', { ascending:false }).limit(300);
+  if (error) return flash($('msg'), error.message, false);
+  txns = data;
+  renderSummary(); renderList();
+}
+$('month').addEventListener('change', loadTxns);
+
+// ---------- Render ----------
+function currentType(){ return document.querySelector('input[name="type"]:checked').value; }
+const catName = c => (lang === 'km' && c.name_km) ? c.name_km : c.name_en;
+
+function renderCats(){
+  const sel = $('category'), keep = sel.value;
+  sel.innerHTML = '';
+  cats.filter(c => c.type === currentType()).forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.id; o.textContent = catName(c); sel.appendChild(o);
   });
-  load();
+  if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+}
+document.querySelectorAll('input[name="type"]').forEach(r => r.addEventListener('change', renderCats));
+
+function renderSummary(){
+  let inc = 0, out = 0;
+  txns.forEach(x => { if (x.type === 'income') inc += Number(x.amount_usd); else out += Number(x.amount_usd); });
+  $('sumIn').textContent = usd(inc);
+  $('sumOut').textContent = usd(out);
+  $('sumBal').textContent = usd(inc - out);
 }
 
-var REPORTS = [
-{id:'coach',title:'Coach Report',desc:'Coaches with their team, start date and trophies won.',fn:'get_coach_report',
- p:[['p_team_name','Team name','text','e.g. Arsenal'],['p_coach_name','Coach name','text','e.g. Carlos'],['p_start_from','Started from','date'],['p_start_to','Started to','date'],['p_trophy_name','Trophy name','text','e.g. Champion'],['p_only_since_start','Only trophies since coach started','check']]},
-{id:'coach-summary',title:'Coach Summary Report',desc:'One row per coach with the number and names of trophies.',fn:'get_coach_summary',
- p:[['p_team_name','Team name','text','e.g. Real']]},
-{id:'player-summary',title:'Player Summary Report',desc:'Appearances, goals, assists, rating and cards for each player.',fn:'get_player_summary',
- p:[['p_team_name','Team name','text','e.g. Arsenal'],['p_player_name','Player name','text','e.g. Haaland'],['p_position','Position','text','GK, DF, MF or FW'],['p_country_name','Country','text','e.g. Brazil']]},
-{id:'team-standings',title:'Team Standings Report',desc:'League table with points, wins, draws and goal difference by season.',fn:'get_team_summary',
- p:[['p_season','Season','text','e.g. 2023/2024'],['p_league_name','League','text','e.g. Premier'],['p_team_name','Team name','text','e.g. Chelsea']]},
-{id:'top-scorers',title:'Top Scorers Report',desc:'Players with the most goals, for all seasons or one season.',fn:'get_top_scorers',
- p:[['p_season','Season','text','e.g. 2023/2024'],['p_team_name','Team name','text','e.g. Barcelona'],['p_limit','How many players','number','',10]]},
- {id:'top10-scorers',title:'Top 10 Scorers Report',desc:'The 10 players with the most goals, for all seasons or one season.',fn:'get_top10_scorers',
- p:[['p_season','Season','text','e.g. 2023/2024']]},
-{id:'transfers',title:'Transfer Report',desc:'Player transfers with both clubs, date and fee.',fn:'get_transfer_report',
- p:[['p_team_name','Team (from or to)','text','e.g. Chelsea'],['p_player_name','Player name','text'],['p_min_fee','Minimum fee','number','e.g. 10000000'],['p_date_from','Date from','date'],['p_date_to','Date to','date']]},
-{id:'referee-summary',title:'Referee Summary Report',desc:'Matches officiated, goals per match and average attendance.',fn:'get_referee_summary',
- p:[['p_referee_name','Referee name','text','e.g. Oliver'],['p_country_name','Country','text','e.g. England']]}
-];
+function renderList(){
+  const box = $('list');
+  box.innerHTML = '';
+  if (!txns.length) {
+    const p = document.createElement('p'); p.className = 'meta'; p.textContent = t('empty'); box.appendChild(p); return;
+  }
+  txns.forEach(x => {
+    const isIn = x.type === 'income';
+    const row = document.createElement('div'); row.className = 'txn';
 
-function showReports(){
-  cur = null;
-  main.innerHTML = '<h2>Reports</h2><p class="sub">Click a report name to open it.</p>' +
-    '<div class="wrap"><table><thead><tr><th>Report name</th><th>Report description</th></tr></thead><tbody>' +
-    REPORTS.map(r => '<tr><td><a class="rn" href="#report-' + r.id + '">' + e(r.title) + '</a></td><td style="white-space:normal">' + e(r.desc) + '</td></tr>').join('') +
-    '</tbody></table></div>';
-}
+    const left = document.createElement('div');
+    const title = document.createElement('div'); title.textContent = x.title;
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const cname = x.categories ? catName(x.categories) : '';
+    meta.textContent = [x.txn_date, cname, x.website, x.note].filter(Boolean).join(' · ');
+    left.append(title, meta);
 
-function showReportPage(r){
-  cur = null;
-  main.innerHTML = '<p class="sub np"><a class="lk" href="#reports">← All reports</a></p><h2>' + e(r.title) + '</h2><p class="sub">' + e(r.desc) + '</p>' +
-    '<form id="rf" class="rf np">' +
-    r.p.map((q, i) => q[2] === 'check'
-      ? '<label class="ck"><input type="checkbox" id="rp' + i + '"> ' + e(q[1]) + '</label>'
-      : '<label>' + e(q[1]) + '<input id="rp' + i + '" type="' + q[2] + '" placeholder="' + e(q[3] || '') + '" value="' + e(q[4] == null ? '' : q[4]) + '"' + (q[2] === 'number' ? ' step="any"' : '') + '></label>').join('') +
-    '<button type="submit">Run report</button><button type="button" class="g" id="rpdf">Save as PDF</button></form>' +
-    '<p id="rst" class="sub">Set your filters (all optional) and click Run report.</p>' +
-    '<div class="wrap"><table><thead id="rth"></thead><tbody id="rtb"></tbody></table></div>';
-  var g = id => document.getElementById(id);
-  g('rpdf').onclick = () => window.print();
-  g('rf').onsubmit = async function(ev){
-    ev.preventDefault();
-    var params = {};
-    r.p.forEach((q, i) => {
-      var el = g('rp' + i), v = el.value ? el.value.trim() : '';
-      params[q[0]] = q[2] === 'check' ? el.checked : (v === '' ? null : (q[2] === 'number' ? Number(v) : v));
+    const right = document.createElement('div'); right.className = 'right';
+    const amt = document.createElement('div'); amt.className = isIn ? 'in' : 'out';
+    const shown = x.currency === 'KHR'
+      ? Number(x.amount).toLocaleString('en-US') + ' ៛'
+      : '$' + Number(x.amount).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    amt.textContent = (isIn ? '+' : '−') + shown;
+    const del = document.createElement('button'); del.className = 'del'; del.textContent = t('del');
+    del.addEventListener('click', async () => {
+      if (!confirm(t('confirm'))) return;
+      const { error } = await sb.from('transactions').delete().eq('id', x.id);
+      if (error) return flash($('msg'), error.message, false);
+      loadTxns();
     });
-    g('rst').className = 'sub'; g('rst').textContent = 'Running…';
-    var res = await db.rpc(r.fn, params);
-    g('rth').innerHTML = ''; g('rtb').innerHTML = '';
-    if (res.error){ g('rst').className = 'er2'; g('rst').textContent = 'Error: ' + res.error.message; return; }
-    var rows = res.data || [];
-    if (!rows.length){ g('rst').textContent = 'No rows found for these filters.'; return; }
-    var cols = Object.keys(rows[0]);
-    g('rth').innerHTML = '<tr>' + cols.map(c => '<th>' + e(c.replace(/_/g, ' ')) + '</th>').join('') + '</tr>';
-    g('rtb').innerHTML = rows.map(x => '<tr>' + cols.map(c => '<td>' + d(x[c]) + '</td>').join('') + '</tr>').join('');
-    g('rst').textContent = rows.length + ' row' + (rows.length === 1 ? '' : 's') + ' · ' + new Date().toLocaleString();
-  };
+    right.append(amt, del);
+
+    row.append(left, right);
+    box.appendChild(row);
+  });
 }
 
-function route(){
-  var id = location.hash.slice(1) || 'home';
-  var navId = (id === 'reports' || id.indexOf('report-') === 0) ? 'reports' : id;
-  nav.querySelectorAll('a').forEach(a => a.classList.toggle('on', a.id === 'n-' + navId));
-  var t = TABLES.find(x => x.id === id);
-  var rp = REPORTS.find(x => 'report-' + x.id === id);
-  if (id === 'reports') showReports(); else if (rp) showReportPage(rp); else if (t) show(t); else home();
-  window.scrollTo(0, 0);
-}
+// ---------- Add item ----------
+$('form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const type = currentType();
+  const title = $('title').value.trim();
+  const amount = parseFloat($('amount').value);
+  const date = $('date').value;
+  if (!title || !(amount > 0) || !date) return flash($('msg'), t('fill'), false);
 
-buildNav();
-window.addEventListener('hashchange', route);
-route();
+  let categoryId = Number($('category').value);
+  const newName = $('newCat').value.trim();
+
+  if (newName) {
+    const existing = cats.find(c => c.type === type && c.name_en.toLowerCase() === newName.toLowerCase());
+    if (existing) {
+      categoryId = existing.id;
+    } else {
+      const { data, error } = await sb.from('categories')
+        .insert({ type, name_en: newName, name_km: newName, user_id: user.id }).select().single();
+      if (error) return flash($('msg'), error.message, false);
+      cats.push(data); categoryId = data.id;
+    }
+  }
+  if (!categoryId) return flash($('msg'), t('fill'), false);
+
+  const cur = $('currency').value;
+  const { error } = await sb.from('transactions').insert({
+    category_id: categoryId, type, title, txn_date: date, amount,
+    currency: cur, exchange_rate: cur === 'KHR' ? 1 / cfg.KHR_PER_USD : 1,
+    website: $('website').value.trim() || null,
+    note: $('note').value.trim() || null
+  });
+  if (error) return flash($('msg'), error.message, false);
+
+  $('title').value = ''; $('amount').value = ''; $('newCat').value = ''; $('note').value = '';
+  flash($('msg'), t('saved'));
+  $('month').value = date.slice(0,7);
+  renderCats();
+  loadTxns();
+});
+
+// ---------- Start ----------
+applyLang();
+sb.auth.getSession().then(({ data }) => setUser(data.session ? data.session.user : null));
 </script>
 </body>
 </html>
