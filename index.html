@@ -28,7 +28,7 @@ button{cursor:pointer}.pri{background:var(--ac);color:#fff;border:0;margin-top:1
 .in{color:var(--in)}.out{color:var(--out)}.hidden{display:none}
 table{width:100%;border-collapse:collapse;font-size:.8rem}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
 .tw{overflow-x:auto}.msg{padding:10px;border-radius:8px;margin:8px 0;background:rgba(220,38,38,.15)}.msg.ok{background:rgba(22,163,74,.15)}
-.m{color:var(--muted);font-size:.78rem}.del{width:auto;padding:1px 7px;color:var(--out);font-size:.72rem}
+.m{color:var(--muted);font-size:.78rem}.del{width:auto;padding:5px 10px;color:var(--out);font-size:.75rem}.nav{width:46px;padding:9px 0;font-size:1.1rem}.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}.chips button{width:auto;padding:5px 14px;font-size:.78rem}.chips button.on{background:var(--ac);color:#fff;border-color:var(--ac)}.qa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.qa button{padding:13px;font-weight:600;color:#fff;border:0}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg label{margin:0;color:inherit;font-size:.95rem}
 .seg input{position:absolute;opacity:0;width:0;padding:0}.seg span{display:block;text-align:center;padding:9px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
 .seg input:checked+span.i{background:var(--in);color:#fff}.seg input:checked+span.o{background:var(--out);color:#fff}
@@ -49,12 +49,16 @@ table{width:100%;border-collapse:collapse;font-size:.8rem}td,th{padding:6px 4px;
 
 <div id="appV" class="hidden">
   <div class="top"><h1>Finance Tracker</h1><button id="bOut">Log out</button></div>
-  <div class="card"><label style="margin-top:0">Month</label><input type="month" id="month"></div>
+  <div class="card" style="display:flex;gap:8px;align-items:center"><button class="nav" id="mPrev">‹</button><input type="month" id="month"><button class="nav" id="mNext">›</button></div>
   <div class="tabs"><button data-t="dash" class="on">Dashboard</button><button data-t="add">Add</button><button data-t="rep">Reports</button><button data-t="set">Setup</button></div>
 
   <div id="t-dash">
-    <div class="card"><div class="kpi" id="kpi"></div></div>
-    <div class="card"><h2>Transactions this month</h2><div id="recent"></div></div>
+    <div class="qa"><button id="qE" style="background:var(--out)">+ Expense</button><button id="qI" style="background:var(--in)">+ Income</button></div>
+    <div class="card"><div class="kpi" id="kpi"></div><p class="m" id="hint"></p></div>
+    <div class="card"><h2>Where your money went</h2><div id="spend"></div></div>
+    <div class="card"><h2>Transactions</h2>
+      <div class="chips" style="display:flex;gap:6px;margin-bottom:8px"><button data-f="all" class="on">All</button><button data-f="income">Income</button><button data-f="expense">Expense</button></div>
+      <input id="srch" placeholder="Search item or note" style="margin-bottom:6px"><div id="recent"></div></div>
   </div>
 
   <div id="t-add" class="hidden"><div class="card"><h2 id="addH">Add item</h2>
@@ -142,21 +146,33 @@ $('month').onchange=renderAll;
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
  ['dash','add','rep','set'].forEach(k=>$('t-'+k).classList.toggle('hidden',k!==b.dataset.t))});
 
+let fl='all';
 function renderDash(){
- const m=inM(mt()),inc=S(m,'income'),exp=S(m,'expense'),net=inc-exp,o=Math.max(owed(),0);
- const k=[['Total Income',usd(inc),'in'],['Total Expenses',usd(exp),'out'],['Net Savings',usd(net),''],['Bank Balance',usd(bankBal()),''],['Outstanding Loans',usd(o),''],['Savings Rate',inc?pct(net/inc*100):'0%','']];
+ const L=inM(mt()),inc=S(L,'income'),exp=S(L,'expense'),net=inc-exp,o=Math.max(owed(),0),bb=bankBal(),sg=v=>v<0?'out':'in';
+ const k=[['Total Income',usd(inc),'in'],['Total Expenses',usd(exp),'out'],['Net Savings',usd(net),sg(net)],['Bank Balance',usd(bb),sg(bb)],['Outstanding Loans',usd(o),''],['Savings Rate',inc?pct(net/inc*100):'0%',sg(net)]];
  $('kpi').innerHTML=k.map(x=>'<div><small>'+x[0]+'</small><b class="'+x[2]+'">'+x[1]+'</b></div>').join('');
- $('recent').innerHTML=m.length?m.map(t=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><div>'+esc(t.title)+'<div class="m">'+esc(t.txn_date)+' · '+esc(cname(t.category_id))+(t.note?' · '+esc(t.note):'')+'</div></div><div style="text-align:right;white-space:nowrap"><span class="'+(t.type==='income'?'in':'out')+'">'+(t.type==='income'?'+':'−')+(t.currency==='KHR'?Number(t.amount).toLocaleString('en-US')+' ៛':usd(Number(t.amount)))+'</span><br><button class="del" style="color:var(--ac)" data-edit="'+t.id+'">Edit</button> <button class="del" data-del="'+t.id+'">Delete</button></div></div>').join(''):'<p class="m">No items this month.</p>'}
+ $('hint').textContent=(accts.length?'':'Tip: add your bank accounts and opening balance in Setup so Bank Balance is correct. ')+(net<0?'You spent more than you earned this month.':'');
+ const mx=Math.max(...expCats().map(c=>S(L.filter(t=>t.category_id===c.id),'expense')),1);
+ $('spend').innerHTML=expCats().map(c=>{const a=S(L.filter(t=>t.category_id===c.id),'expense'),b=Number((budgets.find(x=>x.category_id===c.id&&x.month===mt())||{}).amount||0);
+  return '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:.82rem"><span>'+esc(c.name_en)+'</span><span>'+usd(a)+(exp?' · '+pct(a/exp*100):'')+(b?' / '+usd(b):'')+'</span></div><div class="bar"><i style="width:'+Math.min(100,b?a/b*100:a/mx*100)+'%;'+(b&&a>b?'background:var(--out)':'')+'"></i></div></div>'}).join('');
+ const q=$('srch').value.trim().toLowerCase(),l=L.filter(t=>(fl==='all'||t.type===fl)&&(!q||(t.title+' '+(t.note||'')).toLowerCase().includes(q)));
+ $('recent').innerHTML=l.length?l.map(t=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><div>'+esc(t.title)+'<div class="m">'+esc(t.txn_date)+' · '+esc(cname(t.category_id))+(t.note?' · '+esc(t.note):'')+'</div></div><div style="text-align:right;white-space:nowrap"><b class="'+(t.type==='income'?'in':'out')+'">'+(t.type==='income'?'+':'−')+(t.currency==='KHR'?Number(t.amount).toLocaleString('en-US')+' ៛':usd(Number(t.amount)))+'</b><br><button class="del" style="color:var(--ac)" data-edit="'+t.id+'">Edit</button> <button class="del" data-del="'+t.id+'">Delete</button></div></div>').join(''):'<p class="m">No items.</p>'}
+document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{fl=b.dataset.f;document.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on',x===b));renderDash()});
+$('srch').oninput=renderDash;
+function openAdd(ty){endEdit();document.querySelector('input[name="type"][value="'+ty+'"]').checked=true;renderForm();document.querySelector('[data-t="add"]').click()}
+$('qE').onclick=()=>openAdd('expense');$('qI').onclick=()=>openAdd('income');
+function shiftM(d){const[y,mo]=mt().split('-').map(Number),x=new Date(y,mo-1+d,1);$('month').value=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');renderAll()}
+$('mPrev').onclick=()=>shiftM(-1);$('mNext').onclick=()=>shiftM(1);
 $('recent').onclick=async e=>{if(e.target.dataset.edit)return startEdit(Number(e.target.dataset.edit));const id=e.target.dataset.del;if(!id||!confirm('Delete this item?'))return;const{error}=await sb.from('transactions').delete().eq('id',id);if(error)return flash(error.message,false);loadAll()};
 
 const curType=()=>document.querySelector('input[name="type"]:checked').value;
 function opts(sel,list,first){sel.innerHTML=(first?'<option value="">'+first+'</option>':'')+list.map(x=>'<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>').join('')}
 function renderForm(){const ty=curType();
  opts($('itemSel'),ITEMS[ty].map((x,i)=>[i,x[0]]).concat([['__o','Other (type below)']]));
- opts($('cat'),(ty==='income'?incCats():expCats()).map(c=>[c.id,c.name_en]));
+ opts($('cat'),(ty==='income'?incCats():expCats()).map(c=>[c.id,c.name_en]),'Select category');
  opts($('acct'),accts.map(a=>[a.id,a.name]),'— None —');opts($('loan'),loans.map(a=>[a.id,a.name]),'— None —');
  $('loanW').classList.toggle('hidden',ty!=='expense');$('titleOther').classList.add('hidden');syncCat()}
-function syncCat(){const ty=curType(),v=$('itemSel').value;$('titleOther').classList.toggle('hidden',v!=='__o');if(v==='__o')return;
+function syncCat(){const ty=curType(),v=$('itemSel').value;$('titleOther').classList.toggle('hidden',v!=='__o');if(v==='__o'){$('cat').value='';return}
  const n=(ty==='income'?IC:EC)[ITEMS[ty][v][1]],c=cats.find(x=>x.type===ty&&x.name_en===n);if(c)$('cat').value=c.id}
 document.querySelectorAll('input[name="type"]').forEach(r=>r.onchange=renderForm);$('itemSel').onchange=syncCat;
 let editId=null;
